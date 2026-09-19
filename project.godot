@@ -13,6 +13,10 @@ config_version=5
 config/name="nes-apu"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
+[audio]
+
+buses/default_bus_layout="uid://dc0nhua8g2ps7"
+
 [display]
 
 window/stretch/mode="canvas_items"

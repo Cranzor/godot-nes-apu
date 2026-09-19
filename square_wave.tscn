@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://h74hwihxfxj4"]
 
-[ext_resource type="Script" uid="uid://juuitnb2r0cb" path="res://square-wave.gd" id="1_1rj8j"]
+[ext_resource type="Script" uid="uid://d0lt1b82wew74" path="res://pulse_wave.gd" id="1_1rj8j"]
 
 [sub_resource type="AudioStreamWAV" id="AudioStreamWAV_td4n3"]
 format = 1

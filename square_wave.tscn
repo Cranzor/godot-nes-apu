@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://h74hwihxfxj4"]
+
+[ext_resource type="Script" uid="uid://juuitnb2r0cb" path="res://square-wave.gd" id="1_1rj8j"]
+
+[sub_resource type="AudioStreamWAV" id="AudioStreamWAV_td4n3"]
+format = 1
+mix_rate = 48000
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" unique_id=96731476]
+stream = SubResource("AudioStreamWAV_td4n3")
+script = ExtResource("1_1rj8j")

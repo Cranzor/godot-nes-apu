@@ -1,29 +1,14 @@
 # adapted from: https://www.nayuki.io/res/band-limited-square-waves/generate-square-wave.py
 # original comments marked with #-
 extends AudioStreamPlayer
+class_name PulseWave
 
-const sample_rate: int = 48000
 const mode: int = BAND_LIMITED
-var stream_data: PackedByteArray
+static var stream_data: PackedByteArray
 enum {BAND_LIMITED, NAIVE}
 
 
-func _ready() -> void:
-	generate_square_wave(659.25, 0.5, 0.25)
-	generate_square_wave(622.25, 0.5, 0.25)
-	generate_square_wave(659.25, 0.5, 0.25)
-	generate_square_wave(622.25, 0.5, 0.25)
-	generate_square_wave(659.25, 0.5, 0.25)
-	generate_square_wave(493.88, 0.5, 0.25)
-	generate_square_wave(587.33, 0.5, 0.25)
-	generate_square_wave(523.25, 0.5, 0.25)
-	generate_square_wave(440, 0.5, 1.0)
-
-	play()
-
-func generate_square_wave(frequency: float, duty_cycle: float, duration: float) -> void:
-	stream.mix_rate = sample_rate
-	
+static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample_rate: int, duration: float) -> PackedByteArray:
 	#- Check value ranges
 	if frequency <= 0: push_error("Frequency must be positive")
 	if not (duty_cycle >= 0 and duty_cycle <= 1): push_error("Duty cycle must be between 0 and 1")
@@ -72,4 +57,4 @@ func generate_square_wave(frequency: float, duty_cycle: float, duration: float) 
 	else:
 		push_error("Error")
 	
-	stream.data += stream_data
+	return stream_data

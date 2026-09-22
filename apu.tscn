@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://b3mp2y45t3fsc"]
+
+[ext_resource type="Script" uid="uid://ddtkmp5wtul5m" path="res://apu.gd" id="1_d44aw"]
+
+[sub_resource type="AudioStreamWAV" id="AudioStreamWAV_f4hk2"]
+format = 1
+mix_rate = 48000
+
+[sub_resource type="AudioStreamSynchronized" id="AudioStreamSynchronized_khlrb"]
+stream_count = 1
+stream_0/stream = SubResource("AudioStreamWAV_f4hk2")
+stream_0/volume = 0.0
+
+[node name="Apu" type="AudioStreamPlayer" unique_id=1136872649]
+stream = SubResource("AudioStreamSynchronized_khlrb")
+script = ExtResource("1_d44aw")

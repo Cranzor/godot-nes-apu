@@ -8,7 +8,7 @@ static var stream_data: PackedByteArray
 enum {BAND_LIMITED, NAIVE}
 
 
-static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample_rate: int, duration: float) -> PackedByteArray:
+static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample_rate: int, duration: float, continued_pitch_multiplier: int) -> PackedByteArray:
 	#- Check value ranges
 	if frequency <= 0: push_error("Frequency must be positive")
 	if not (duty_cycle >= 0 and duty_cycle <= 1): push_error("Duty cycle must be between 0 and 1")
@@ -34,7 +34,9 @@ static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample
 		#- Generate audio samples
 		scaler = frequency * PI * 2 / sample_rate
 		var offset: int = 0
-		for i in range(numsamples):
+		
+		# continued_pitch_multiplier lets the data pick up where it left off if the pitch is the same as the previous frame, creating a smooth wave form
+		for i in range(numsamples * continued_pitch_multiplier, (numsamples) * (continued_pitch_multiplier + 1)):
 			var temp: float = scaler * i
 			var sum: float
 			for j in coefficients.size():
@@ -48,7 +50,9 @@ static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample
 		scaler = frequency / sample_rate
 		var shift: float = duty_cycle / 2
 		var offset: int = 0
-		for i in range(numsamples):
+		
+		# continued_pitch_multiplier lets the data pick up where it left off if the pitch is the same as the previous frame, creating a smooth wave form
+		for i in range(numsamples * continued_pitch_multiplier, (numsamples) * (continued_pitch_multiplier + 1)):
 			if fmod(i * scaler + shift, 1) < duty_cycle: val = 0.5
 			else: val = -0.5
 			stream_data.encode_half(offset, val)

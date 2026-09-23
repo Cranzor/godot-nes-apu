@@ -3,6 +3,8 @@ extends AudioStreamPlayer
 const sample_rate: int = 48000
 var pulse_1_low_raw_period: String
 var pulse_1_high_raw_period: String
+var pulse_1_repeated: int = 0
+var pulse_1_hz: float
 
 
 func handle_apu_write(register_and_value: PackedStringArray):
@@ -30,5 +32,8 @@ func get_hz_from_raw_period(raw_period: int) -> float:
 func set_pulse_1_data() -> void:
 	var raw_period: int = get_raw_period(pulse_1_low_raw_period, pulse_1_high_raw_period)
 	var hz: float = get_hz_from_raw_period(raw_period)
+	if hz == pulse_1_hz: pulse_1_repeated += 1 # we will pass this number in to create a smooth wave form when the pitch is the same as the previous frame
+	else: pulse_1_repeated = 0
+	pulse_1_hz = hz
 	var pulse_1: AudioStream = stream.get_sync_stream(0)
-	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, 0.5, sample_rate, 1.0/60.0)
+	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, 0.5, sample_rate, 1.0/60.0, pulse_1_repeated)

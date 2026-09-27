@@ -7,12 +7,14 @@ var pulse_1_low_raw_period: String
 var pulse_1_high_raw_period: String
 var pulse_1_repeated: int = 0
 var pulse_1_hz: float
+var pulse_1_volume: float = 1.0
 
 var pulse_2_duty_cycle: float = 0.5
 var pulse_2_low_raw_period: String
 var pulse_2_high_raw_period: String
 var pulse_2_repeated: int = 0
 var pulse_2_hz: float
+var pulse_2_volume: float = 1.0
 
 
 func handle_apu_write(register_and_value: PackedStringArray):
@@ -22,10 +24,12 @@ func handle_apu_write(register_and_value: PackedStringArray):
 	match register:
 		"4000" :
 			set_pulse_duty_cycle(value, 1) # pulse 1: duty cycle and volume
+			set_pulse_volume(value, 1)
 		"4002" : pulse_1_low_raw_period = value # pulse 1: low 8 bits of raw period 
 		"4003" : pulse_1_high_raw_period = value # pulse 1: high 3 bits of raw period
 		"4004" :
 			set_pulse_duty_cycle(value, 2) # pulse 2: duty cycle and volume
+			set_pulse_volume(value, 2)
 		"4006" : pulse_2_low_raw_period = value # pulse 2: low 8 bits of raw period
 		"4007" : pulse_2_high_raw_period = value # pulse 2: high 3 bits of raw period
  
@@ -49,7 +53,7 @@ func set_pulse_1_data() -> void:
 	else: pulse_1_repeated = 0
 	pulse_1_hz = hz
 	var pulse_1: AudioStream = stream.get_sync_stream(0)
-	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, pulse_1_duty_cycle, sample_rate, 1.0/60.0, pulse_1_repeated)
+	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, pulse_1_duty_cycle, sample_rate, pulse_1_volume, 1.0/60.0, pulse_1_repeated)
 
 
 func set_pulse_2_data() -> void:
@@ -59,7 +63,7 @@ func set_pulse_2_data() -> void:
 	else: pulse_2_repeated = 0
 	pulse_2_hz = hz
 	var pulse_2: AudioStream = stream.get_sync_stream(1)
-	pulse_2.data += PulseWave.generate_pulse_wave_data(hz, pulse_2_duty_cycle, sample_rate, 1.0/60.0, pulse_2_repeated)
+	pulse_2.data += PulseWave.generate_pulse_wave_data(hz, pulse_2_duty_cycle, sample_rate, pulse_2_volume, 1.0/60.0, pulse_2_repeated)
 
 
 func set_pulse_duty_cycle(value: String, channel: int) -> void:
@@ -73,4 +77,11 @@ func set_pulse_duty_cycle(value: String, channel: int) -> void:
 	
 	if channel == 1: pulse_1_duty_cycle = duty_cycle
 	else: pulse_2_duty_cycle = duty_cycle
-	
+
+
+func set_pulse_volume(value: String, channel: int) -> void:
+	var bin_value: String = String.num_int64(value.hex_to_int(), 2).substr(4, 4).pad_zeros(4)
+	var volume: int = bin_value.bin_to_int()
+	var remapped_volume: float = remap(volume, 0, 15, 1, 0)
+	if channel == 1: pulse_1_volume = remapped_volume
+	else: pulse_2_volume = remapped_volume

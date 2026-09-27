@@ -8,7 +8,7 @@ static var stream_data: PackedByteArray
 enum {BAND_LIMITED, NAIVE}
 
 
-static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample_rate: int, duration: float, continued_pitch_multiplier: int) -> PackedByteArray:
+static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample_rate: int, volume_decrease: float, duration: float, continued_pitch_multiplier: int) -> PackedByteArray:
 	#- Check value ranges
 	if frequency <= 0: push_error("Frequency must be positive")
 	if not (duty_cycle >= 0 and duty_cycle <= 1): push_error("Duty cycle must be between 0 and 1")
@@ -42,7 +42,9 @@ static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample
 			for j in coefficients.size():
 				sum += coefficients[j] * cos(j * temp)
 			val = sum
-			stream_data.encode_half(offset, val)
+			val -= val * volume_decrease # multiply value by volume decrease amount. 0.0 = full volume, 1.0 = quiet
+			val *= 32768 - 1 # remap each sample to the range [-32768, 32676]
+			stream_data.encode_s16(offset, val)
 			offset += 2
 
 	
@@ -55,7 +57,9 @@ static func generate_pulse_wave_data(frequency: float, duty_cycle: float, sample
 		for i in range(numsamples * continued_pitch_multiplier, (numsamples) * (continued_pitch_multiplier + 1)):
 			if fmod(i * scaler + shift, 1) < duty_cycle: val = 0.5
 			else: val = -0.5
-			stream_data.encode_half(offset, val)
+			val -= val * volume_decrease # multiply value by volume decrease amount. 0.0 = full volume, 1.0 = quiet
+			val *= 32768 - 1 # remap each sample to the range [-32768, 32676]
+			stream_data.encode_s16(offset, val)
 			offset += 2
 		
 	else:

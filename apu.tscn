@@ -10,12 +10,18 @@ mix_rate = 48000
 format = 1
 mix_rate = 48000
 
+[sub_resource type="AudioStreamWAV" id="AudioStreamWAV_d44aw"]
+format = 1
+mix_rate = 48000
+
 [sub_resource type="AudioStreamSynchronized" id="AudioStreamSynchronized_khlrb"]
-stream_count = 2
+stream_count = 3
 stream_0/stream = SubResource("AudioStreamWAV_f4hk2")
 stream_0/volume = 0.0
 stream_1/stream = SubResource("AudioStreamWAV_0xm2m")
 stream_1/volume = 0.0
+stream_2/stream = SubResource("AudioStreamWAV_d44aw")
+stream_2/volume = 0.0
 
 [node name="Apu" type="AudioStreamPlayer" unique_id=1136872649]
 stream = SubResource("AudioStreamSynchronized_khlrb")

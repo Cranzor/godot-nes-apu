@@ -6,7 +6,7 @@ static var stream_data: PackedByteArray
 static var last_sample: float = 0
 static var last_increment_amount: float = 0
 
-static func generate_triangle_wave_data(frequency: float, sample_rate: int, volume_decrease: float, duration: float, continued_pitch_multiplier: int) -> PackedByteArray:
+static func generate_triangle_wave_data(frequency: float, sample_rate: int, mute: bool, duration: float, continued_pitch_multiplier: int) -> PackedByteArray:
 	var numsamples: int = int(round(duration * sample_rate))
 	stream_data.resize(numsamples * 2) # two bytes for each sample
 	stream_data.fill(0)
@@ -24,16 +24,14 @@ static func generate_triangle_wave_data(frequency: float, sample_rate: int, volu
 	
 	var offset: int = 0
 	for i in range(numsamples * continued_pitch_multiplier, (numsamples) * (continued_pitch_multiplier + 1)):
-		if frequency == 0:
-			stream_data.encode_s16(offset, 0)
-		else:
-			var remapped_sample: int = next_sample * (32768 - 1) # remap each sample to the range [-32768, 32676]
-			stream_data.encode_s16(offset, remapped_sample)
-			if (i % half_wavelength == 0):
-				increment_amount *= -1
-				last_increment_amount = increment_amount
-			next_sample += increment_amount
-			last_sample = next_sample
+		var remapped_sample: int = next_sample * (32768 - 1) # remap each sample to the range [-32768, 32676]
+		if mute: remapped_sample = 0
+		stream_data.encode_s16(offset, remapped_sample)
+		if (i % half_wavelength == 0):
+			increment_amount *= -1
+			last_increment_amount = increment_amount
+		next_sample += increment_amount
+		last_sample = next_sample
 		offset += 2
 	
 	return stream_data

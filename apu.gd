@@ -3,6 +3,8 @@ extends AudioStreamPlayer
 enum ChannelType {PULSE, TRIANGLE}
 const sample_rate: int = 48000
 
+var apu_clock_time: int = 420
+
 var pulse_1_duty_cycle: float = 0.5
 var pulse_1_low_raw_period: String
 var pulse_1_high_raw_period: String
@@ -21,6 +23,8 @@ var triangle_low_raw_period: String = "00"
 var triangle_high_raw_period: String = "00"
 var triangle_repeated: int = 0
 var triangle_hz: float
+var triangle_linear_counter_load: int
+var triangle_linear_counter: int
 
 
 func handle_apu_write(register_and_value: PackedStringArray):
@@ -38,8 +42,13 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			set_pulse_volume(value, 2)
 		"4006" : pulse_2_low_raw_period = value # pulse 2: low 8 bits of raw period
 		"4007" : pulse_2_high_raw_period = value # pulse 2: high 3 bits of raw period
+		"4008" : set_triangle_linear_counter_load(value)
 		"400A" : triangle_low_raw_period = value # triangle: low 8 bits of raw period
-		"400B" : triangle_high_raw_period = value # triangle: high 3 bits of raw period
+		"400B" :
+			triangle_high_raw_period = value # triangle: high 3 bits of raw period
+			# writing to $400B raises the reload flag
+			# the linear counter is then set to the load value and begins counting down again
+			triangle_linear_counter = triangle_linear_counter_load
  
 
 func get_raw_period(low_raw_period: String, high_raw_period: String) -> int:
@@ -104,4 +113,18 @@ func set_triangle_data() -> void:
 	else: triangle_repeated = 0
 	triangle_hz = hz
 	var triangle: AudioStream = stream.get_sync_stream(2)
-	triangle.data += TriangleWave.generate_triangle_wave_data(hz, sample_rate, 0, 1.0/60.0, triangle_repeated)
+	var mute: bool = false
+	if triangle_linear_counter == 0: mute = true # when the linear counter finishes counting down, the channel is muted
+	triangle.data += TriangleWave.generate_triangle_wave_data(hz, sample_rate, mute, 1.0/60.0, triangle_repeated)
+
+
+func set_triangle_linear_counter_load(value: String) -> void:
+	triangle_linear_counter_load = value.hex_to_int()
+
+
+func clock() -> void:
+	apu_clock_time -= 4
+	triangle_linear_counter -= 4
+	triangle_linear_counter = clampi(triangle_linear_counter, 0, triangle_linear_counter_load)
+	
+	if apu_clock_time <= 0: apu_clock_time = 240

@@ -8,6 +8,7 @@ func on_files_dropped(files: PackedStringArray):
 	print("File dropped")
 	var data: Array = FileParser.get_file_data(files)
 	for frame in data:
+		apu.clock()
 		for register_and_value in frame:
 			apu.handle_apu_write(register_and_value)
 		apu.set_pulse_1_data()

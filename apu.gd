@@ -1,7 +1,8 @@
 extends AudioStreamPlayer
 
 enum ChannelType {PULSE, TRIANGLE}
-const sample_rate: int = 48000
+const SAMPLE_RATE: int = 48000
+const CPU_FREQ: float = 1789773.0
 
 var apu_clock_time: int = 420
 
@@ -26,6 +27,11 @@ var triangle_hz: float
 var triangle_linear_counter_load: int
 var triangle_linear_counter: int
 
+var noise_period: int
+var noise_volume: float = 1.0
+var noise_length_counter: int = 0
+@onready var noise: AudioStream = stream.get_sync_stream(3)
+
 
 func handle_apu_write(register_and_value: PackedStringArray):
 	var register: String = register_and_value[0].to_upper()
@@ -49,6 +55,11 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			# writing to $400B raises the reload flag
 			# the linear counter is then set to the load value and begins counting down again
 			triangle_linear_counter = triangle_linear_counter_load
+		"400C" : set_noise_volume(value)
+		"400E" :
+			set_periodic_noise_mode(value)
+			set_noise_period(value)
+		"400F" : set_noise_length_counter(value)
  
 
 func get_raw_period(low_raw_period: String, high_raw_period: String) -> int:
@@ -72,7 +83,7 @@ func set_pulse_1_data() -> void:
 	else: pulse_1_repeated = 0
 	pulse_1_hz = hz
 	var pulse_1: AudioStream = stream.get_sync_stream(0)
-	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, pulse_1_duty_cycle, sample_rate, pulse_1_volume, 1.0/60.0, pulse_1_repeated)
+	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, pulse_1_duty_cycle, SAMPLE_RATE, pulse_1_volume, 1.0/60.0, pulse_1_repeated)
 
 
 func set_pulse_2_data() -> void:
@@ -82,7 +93,7 @@ func set_pulse_2_data() -> void:
 	else: pulse_2_repeated = 0
 	pulse_2_hz = hz
 	var pulse_2: AudioStream = stream.get_sync_stream(1)
-	pulse_2.data += PulseWave.generate_pulse_wave_data(hz, pulse_2_duty_cycle, sample_rate, pulse_2_volume, 1.0/60.0, pulse_2_repeated)
+	pulse_2.data += PulseWave.generate_pulse_wave_data(hz, pulse_2_duty_cycle, SAMPLE_RATE, pulse_2_volume, 1.0/60.0, pulse_2_repeated)
 
 
 func set_pulse_duty_cycle(value: String, channel: int) -> void:
@@ -106,6 +117,13 @@ func set_pulse_volume(value: String, channel: int) -> void:
 	else: pulse_2_volume = remapped_volume
 
 
+func set_noise_volume(value: String) -> void:
+	var bin_value: String = String.num_int64(value.hex_to_int(), 2).pad_zeros(8).substr(4, 4)
+	var volume: int = bin_value.bin_to_int()
+	var remapped_volume: float = remap(volume, 0, 15, 1, 0)
+	noise_volume = remapped_volume
+
+
 func set_triangle_data() -> void:
 	var raw_period: int = get_raw_period(triangle_low_raw_period, triangle_high_raw_period)
 	var hz: float = get_hz_from_raw_period(raw_period, ChannelType.TRIANGLE)
@@ -115,11 +133,37 @@ func set_triangle_data() -> void:
 	var triangle: AudioStream = stream.get_sync_stream(2)
 	var mute: bool = false
 	if triangle_linear_counter == 0: mute = true # when the linear counter finishes counting down, the channel is muted
-	triangle.data += TriangleWave.generate_triangle_wave_data(hz, sample_rate, mute, 1.0/60.0, triangle_repeated)
+	triangle.data += TriangleWave.generate_triangle_wave_data(hz, SAMPLE_RATE, mute, 1.0/60.0, triangle_repeated)
 
 
 func set_triangle_linear_counter_load(value: String) -> void:
 	triangle_linear_counter_load = value.hex_to_int()
+
+
+func set_periodic_noise_mode(value: String) -> void:
+	var bin_value: String = String.num_int64(value.hex_to_int(), 2).pad_zeros(8)[0]
+	if bin_value == "1": NoiseChannel.periodic_noise_mode = true
+	else: NoiseChannel.periodic_noise_mode = false
+
+
+func set_noise_period(value: String) -> void:
+	var bin_value: String = String.num_int64(value.hex_to_int(), 2).pad_zeros(8).substr(4, 4)
+	var val: int = bin_value.bin_to_int()
+	var periods: PackedInt32Array = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068]
+	noise_period = periods[val]
+
+
+func set_noise_data() -> PackedByteArray:
+	var volume: float = noise_volume
+	if noise_length_counter <= 0: volume = 1.0
+	return NoiseChannel.generate_noise_data(SAMPLE_RATE, 1.0/60.0, noise_period, volume)
+	
+
+func set_noise_length_counter(value: String) -> void:
+	#var noise_length_counter_index = String.num_int64(value.hex_to_int(), 2).pad_zeros(8).substr(0, 5).bin_to_int()
+	#var noise_length_counter_table: Array = [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14, 12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
+	#noise_length_counter = noise_length_counter_table[noise_length_counter_index]
+	noise_length_counter = String.num_int64(value.hex_to_int(), 2).pad_zeros(8).substr(0, 5).bin_to_int()
 
 
 func clock() -> void:
@@ -127,4 +171,27 @@ func clock() -> void:
 	triangle_linear_counter -= 4
 	triangle_linear_counter = clampi(triangle_linear_counter, 0, triangle_linear_counter_load)
 	
+	noise_length_counter -= 2
+	noise_length_counter = clampi(noise_length_counter, 0, 254)
+	
 	if apu_clock_time <= 0: apu_clock_time = 240
+	
+	var cycles_per_frame: int = round(CPU_FREQ / 60.0) # actual hardware is not exactly 60 fps, but we can round here
+	var adjusted_rate: int = round(CPU_FREQ / SAMPLE_RATE) # we will grab a sample not every cycle, but each cycle that falls on this number (to match our sample rate)
+
+	var noise_stream_data: PackedByteArray
+	
+	for i in cycles_per_frame:
+		if i:
+			if noise_period and i % noise_period == 0: NoiseChannel.shift_register_clock() # this happens every CPU cycle
+			if i % adjusted_rate == 0: noise_stream_data.append_array(set_noise_data()) # grab sample every nth cycle (to match our sample rate)
+	
+	noise.data += noise_stream_data
+
+	# misc. notes
+	# cpu_freq = 1789773.0, fps = 60
+	# cycles_per_frame = cpu_freq / fps = 29829.55 (round to 29830)
+	# cpu_freq / sample rate (48000) = 37.29 (round to 37)
+	# each clock, do for loop until cycles_per_frame is reached
+	# also run NoiseChannel.shift_register_clock() every noise_period cycle (meaning if noise_period is 4, run it every 4th cycle)
+	# within loop, if clock % 37 == 0, grab a sample

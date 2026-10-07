@@ -6,19 +6,23 @@ const CPU_FREQ: float = 1789773.0
 
 var apu_clock_time: int = 420
 
-var pulse_1_duty_cycle: float = 0.5
+var pulse_1_duty_cycle: String
 var pulse_1_low_raw_period: String
 var pulse_1_high_raw_period: String
 var pulse_1_repeated: int = 0
 var pulse_1_hz: float
 var pulse_1_volume: float = 1.0
+var pulse_1_phase: int = 0
+var pulse_1_sequencer_timer: int = 0
+var pulse_1_period: int = 0
 
-var pulse_2_duty_cycle: float = 0.5
+var pulse_2_duty_cycle: String
 var pulse_2_low_raw_period: String
 var pulse_2_high_raw_period: String
 var pulse_2_repeated: int = 0
 var pulse_2_hz: float
 var pulse_2_volume: float = 1.0
+var pulse_2_phase: int = 0
 
 var triangle_low_raw_period: String = "00"
 var triangle_high_raw_period: String = "00"
@@ -31,6 +35,7 @@ var noise_period: int
 var noise_volume: float = 1.0
 var noise_length_counter: int = 0
 @onready var noise: AudioStream = stream.get_sync_stream(3)
+@onready var alt_pulse_1_stream: AudioStream = stream.get_sync_stream(0)
 
 
 func handle_apu_write(register_and_value: PackedStringArray):
@@ -41,8 +46,13 @@ func handle_apu_write(register_and_value: PackedStringArray):
 		"4000" :
 			set_pulse_duty_cycle(value, 1) # pulse 1: duty cycle and volume
 			set_pulse_volume(value, 1)
-		"4002" : pulse_1_low_raw_period = value # pulse 1: low 8 bits of raw period 
-		"4003" : pulse_1_high_raw_period = value # pulse 1: high 3 bits of raw period
+		"4002" :
+			pulse_1_low_raw_period = value # pulse 1: low 8 bits of raw period
+			set_pulse_1_period()
+		"4003" :
+			pulse_1_high_raw_period = value # pulse 1: high 3 bits of raw period
+			pulse_1_phase = 0
+			set_pulse_1_period()
 		"4004" :
 			set_pulse_duty_cycle(value, 2) # pulse 2: duty cycle and volume
 			set_pulse_volume(value, 2)
@@ -83,7 +93,7 @@ func set_pulse_1_data() -> void:
 	else: pulse_1_repeated = 0
 	pulse_1_hz = hz
 	var pulse_1: AudioStream = stream.get_sync_stream(0)
-	pulse_1.data += PulseWave.generate_pulse_wave_data(hz, pulse_1_duty_cycle, SAMPLE_RATE, pulse_1_volume, 1.0/60.0, pulse_1_repeated)
+	#pulse_1.data += PulseWave.generate_pulse_wave_data(hz, pulse_1_duty_cycle, SAMPLE_RATE, pulse_1_volume, 1.0/60.0, pulse_1_repeated)
 
 
 func set_pulse_2_data() -> void:
@@ -93,24 +103,24 @@ func set_pulse_2_data() -> void:
 	else: pulse_2_repeated = 0
 	pulse_2_hz = hz
 	var pulse_2: AudioStream = stream.get_sync_stream(1)
-	pulse_2.data += PulseWave.generate_pulse_wave_data(hz, pulse_2_duty_cycle, SAMPLE_RATE, pulse_2_volume, 1.0/60.0, pulse_2_repeated)
+	#pulse_2.data += PulseWave.generate_pulse_wave_data(hz, pulse_2_duty_cycle, SAMPLE_RATE, pulse_2_volume, 1.0/60.0, pulse_2_repeated)
 
 
 func set_pulse_duty_cycle(value: String, channel: int) -> void:
 	var bin_value: String = String.num_int64(value.hex_to_int(), 2).substr(0, 2).pad_zeros(2)
-	var duty_cycle: float
+	var duty_cycle: String
 	match bin_value:
-		"00" : duty_cycle = .125
-		"01" : duty_cycle = 0.25
-		"10" : duty_cycle = 0.5
-		"11" : duty_cycle = 0.75
+		"00" : duty_cycle = "01000000"
+		"01" : duty_cycle = "01100000"
+		"10" : duty_cycle = "01111000"
+		"11" : duty_cycle = "10011111"
 	
 	if channel == 1: pulse_1_duty_cycle = duty_cycle
 	else: pulse_2_duty_cycle = duty_cycle
 
 
 func set_pulse_volume(value: String, channel: int) -> void:
-	var bin_value: String = String.num_int64(value.hex_to_int(), 2).substr(4, 4).pad_zeros(4)
+	var bin_value: String = String.num_int64(value.hex_to_int(), 2).pad_zeros(8).substr(4, 4)
 	var volume: int = bin_value.bin_to_int()
 	var remapped_volume: float = remap(volume, 0, 15, 1, 0)
 	if channel == 1: pulse_1_volume = remapped_volume
@@ -166,6 +176,15 @@ func set_noise_length_counter(value: String) -> void:
 	noise_length_counter = String.num_int64(value.hex_to_int(), 2).pad_zeros(8).substr(0, 5).bin_to_int()
 
 
+func set_pulse_1_period() -> void:
+	var prev_period: int = pulse_1_period
+	pulse_1_period = get_raw_period(pulse_1_low_raw_period, pulse_1_high_raw_period)
+	
+	if pulse_1_period != prev_period: pulse_1_phase = 0
+	
+	pulse_1_sequencer_timer = pulse_1_period + 1
+
+
 func clock() -> void:
 	apu_clock_time -= 4
 	triangle_linear_counter -= 4
@@ -179,14 +198,31 @@ func clock() -> void:
 	var cycles_per_frame: int = round(CPU_FREQ / 60.0) # actual hardware is not exactly 60 fps, but we can round here
 	var adjusted_rate: int = round(CPU_FREQ / SAMPLE_RATE) # we will grab a sample not every cycle, but each cycle that falls on this number (to match our sample rate)
 
+	var pulse_stream_data: PackedByteArray
 	var noise_stream_data: PackedByteArray
-	
 	for i in cycles_per_frame:
 		if i:
+			if i % 2 != 0:
+				pulse_1_sequencer_timer -= 1
+				if pulse_1_sequencer_timer < 0:
+					pulse_1_sequencer_timer = pulse_1_period
+					pulse_1_phase += 1
+					if pulse_1_phase > 7: pulse_1_phase = 0
+			
 			if noise_period and i % noise_period == 0: NoiseChannel.shift_register_clock() # this happens every CPU cycle
-			if i % adjusted_rate == 0: noise_stream_data.append_array(set_noise_data()) # grab sample every nth cycle (to match our sample rate)
+			if i % adjusted_rate == 0:
+				noise_stream_data.append_array(set_noise_data()) # grab sample every nth cycle (to match our sample rate)
+				var temp_array: PackedByteArray
+				temp_array.resize(2)
+				if pulse_1_period > 0:
+					var val: int = int(pulse_1_duty_cycle[pulse_1_phase])
+					val *= 32768 - 1
+					temp_array.encode_s16(0, val)
+				else: temp_array.encode_s16(0, 0)
+				pulse_stream_data.append_array(temp_array)
 	
 	noise.data += noise_stream_data
+	alt_pulse_1_stream.data += pulse_stream_data
 
 	# misc. notes
 	# cpu_freq = 1789773.0, fps = 60

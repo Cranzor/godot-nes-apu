@@ -12,6 +12,6 @@ func on_files_dropped(files: PackedStringArray):
 	for frame in data:
 		for register_and_value in frame: apu.handle_apu_write(register_and_value)
 		apu.run_one_frame()
-	apu.stream.data += apu.output
+	apu.stream.data += apu.output_data
 	apu.play()
 	print("Finished")

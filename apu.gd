@@ -6,13 +6,17 @@ const CPU_FREQ: float = 1789773.0
 
 var cycles_per_frame: int = round(CPU_FREQ / 60.0) # actual hardware is not exactly 60 fps, but we can round here
 var sample_step_amount: int = round(CPU_FREQ / SAMPLE_RATE) # we will grab a sample not every cycle, but each cycle that falls on this number (to match our sample rate)
+var sequence_step_1: int = round(cycles_per_frame / 4)
+var sequence_step_2: int = round(cycles_per_frame / 4) * 2
+var sequence_step_3: int = round(cycles_per_frame / 4) * 3
+var sequence_step_4: int = round(cycles_per_frame / 4) * 4
 
 var pulse_1: APUPulse = APUPulse.new()
 var pulse_2: APUPulse = APUPulse.new()
 var triangle: APUTriangle = APUTriangle.new()
 var noise: APUNoise = APUNoise.new()
 
-var output: PackedByteArray
+var output_data: PackedByteArray
 
 
 func clock() -> void:
@@ -25,13 +29,32 @@ func run_one_frame() -> void:
 			if is_apu_cycle(i): # apu cycle = every other cpu cycle
 				pulse_1.clock()
 				pulse_2.clock()
+				noise.clock()
+			
+			if is_quarter_frame(i):
+				noise.quarter_frame()
+			
+			if is_half_frame(i):
+				noise.half_frame()
+			
+			if noise.period and i % noise.period == 0: noise.shift_register_clock()
 			
 			if is_step_amount_cycle(i):
-				mix(pulse_1.get_sample(), pulse_2.get_sample())
+				mix(pulse_1.get_sample(), pulse_2.get_sample(), noise.get_sample())
 
 
 func is_apu_cycle(cpu_cycle: int) -> bool:
 	if cpu_cycle % 2 != 0: return true
+	return false
+
+
+func is_quarter_frame(cpu_cycle: int) -> bool:
+	if cpu_cycle == sequence_step_1 or cpu_cycle == sequence_step_2 or cpu_cycle == sequence_step_3 or cpu_cycle == sequence_step_4: return true
+	return false
+
+
+func is_half_frame(cpu_cycle: int) -> bool:
+	if cpu_cycle == sequence_step_2 or cpu_cycle == sequence_step_4: return true
 	return false
 
 
@@ -65,15 +88,26 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			pulse_2.timer_high = value
 			pulse_2.phase = 0
 			pulse_2.set_period()
+		"400C" : noise.set_volume(value)
+		"400E" :
+			noise.set_mode(value)
+			noise.set_noise_period(value)
+		"400F" : noise.set_length_counter(value)
 
 
-func mix(pulse_1_sample: int, pulse_2_sample: int) -> void:
+func mix(pulse_1_sample: int, pulse_2_sample: int, noise_sample: int) -> void:
 	var data: PackedByteArray
 	data.resize(2)
 	
 	var pulse_out: float = 95.88 / (8128.0 / (pulse_1_sample + pulse_2_sample)) + 100
+	var other_channels: float = 0
+	var tnd_out: float = 0
+	if noise_sample != 0:
+		other_channels = (0) + (float(noise_sample) / 12241.0) + (0)
+		tnd_out = 159.79 / (1 / other_channels + 100)
+	var output: float = pulse_out + tnd_out
 	
-	pulse_out *= 32768 - 1
-	data.encode_s16(0, pulse_out)
+	output *= 32768 - 1
+	data.encode_s16(0, output)
 	
-	output.append_array(data)
+	output_data.append_array(data)

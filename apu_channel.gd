@@ -12,11 +12,47 @@ var length_counter_load: int
 # other values
 var sequencer_timer: int
 var period: int
+var length_counter: int
+
+
+func clock() -> void:
+	pass
 
 
 func get_sample() -> int:
 	return 0
 
 
+func quarter_frame() -> void:
+	pass
+
+
+func half_frame() -> void:
+	length_counter -= 1
+	length_counter = clampi(length_counter, 0, 254)
+
+
+func get_raw_period(low_raw_period: String, high_raw_period: String) -> int:
+	var low: String = BinOps.get_string_of_bits(low_raw_period, 0, 7)
+	var high: String = BinOps.get_string_of_bits(high_raw_period, 0, 2)
+	var combined: String = high + low
+	
+	return combined.bin_to_int()
+
+
 func clock_sequencer_timer() -> void:
 	sequencer_timer -= 1
+
+
+func set_volume(value: String) -> void:
+	volume = BinOps.get_value_of_bits(value, 0, 3)
+
+
+func set_period() -> void:
+	period = get_raw_period(timer_low, timer_high)
+
+
+func set_length_counter(value: String) -> void:
+	var length_counter_index = BinOps.get_value_of_bits(value, 3, 7)
+	var length_counter_table: Array = [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14, 12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
+	length_counter = length_counter_table[length_counter_index]

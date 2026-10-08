@@ -37,20 +37,6 @@ func set_duty_cycle(value: String) -> void:
 
 func set_period() -> void:
 	var prev_period: int = period
-	period = get_raw_period(timer_low, timer_high)
-	
+	super()
 	if period != prev_period: phase = 0
-	
 	sequencer_timer = period + 1
-
-
-func set_volume(value: String) -> void:
-	volume = BinOps.get_value_of_bits(value, 0, 3)
-
-
-func get_raw_period(low_raw_period: String, high_raw_period: String) -> int:
-	var low: String = BinOps.get_string_of_bits(low_raw_period, 0, 7)
-	var high: String = BinOps.get_string_of_bits(high_raw_period, 0, 2)
-	var combined: String = high + low
-	
-	return combined.bin_to_int()

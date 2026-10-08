@@ -6,7 +6,6 @@ var sweep_enabled: bool
 var sweep_period: int
 var sweep_negatie: bool
 var sweep_shift: int
-var phase: int
 
 
 func clock() -> void:

@@ -13,6 +13,7 @@ var length_counter_load: int
 var sequencer_timer: int
 var period: int
 var length_counter: int
+var phase: int
 
 
 func clock() -> void:

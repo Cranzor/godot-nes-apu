@@ -25,6 +25,7 @@ func clock() -> void:
 
 func run_one_frame() -> void:
 	for i in cycles_per_frame:
+		triangle.clock() # triangle sequencer is clocked every cpu cycle
 		if i: # avoid modulo by 0 errors
 			if is_apu_cycle(i): # apu cycle = every other cpu cycle
 				pulse_1.clock()
@@ -32,7 +33,7 @@ func run_one_frame() -> void:
 				noise.clock()
 			
 			if is_quarter_frame(i):
-				noise.quarter_frame()
+				triangle.quarter_frame()
 			
 			if is_half_frame(i):
 				noise.half_frame()
@@ -40,7 +41,7 @@ func run_one_frame() -> void:
 			if noise.period and i % noise.period == 0: noise.shift_register_clock()
 			
 			if is_step_amount_cycle(i):
-				mix(pulse_1.get_sample(), pulse_2.get_sample(), noise.get_sample())
+				mix(pulse_1.get_sample(), pulse_2.get_sample(), triangle.get_sample(), noise.get_sample())
 
 
 func is_apu_cycle(cpu_cycle: int) -> bool:
@@ -88,6 +89,14 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			pulse_2.timer_high = value
 			pulse_2.phase = 0
 			pulse_2.set_period()
+		"4008" : triangle.set_linear_counter_load(value)
+		"400A" :
+			triangle.timer_low = value
+			triangle.set_period()
+		"400B" :
+			triangle.timer_high = value
+			triangle.linear_counter = triangle.linear_counter_load
+			triangle.set_period()
 		"400C" : noise.set_volume(value)
 		"400E" :
 			noise.set_mode(value)
@@ -95,16 +104,14 @@ func handle_apu_write(register_and_value: PackedStringArray):
 		"400F" : noise.set_length_counter(value)
 
 
-func mix(pulse_1_sample: int, pulse_2_sample: int, noise_sample: int) -> void:
+func mix(pulse_1_sample: int, pulse_2_sample: int, triangle_sample: int, noise_sample: int) -> void:
 	var data: PackedByteArray
 	data.resize(2)
 	
 	var pulse_out: float = 95.88 / (8128.0 / (pulse_1_sample + pulse_2_sample)) + 100
-	var other_channels: float = 0
+	var other_channels: float = (float(triangle_sample) / 8227.0) + (float(noise_sample) / 12241.0) + (0)
 	var tnd_out: float = 0
-	if noise_sample != 0:
-		other_channels = (0) + (float(noise_sample) / 12241.0) + (0)
-		tnd_out = 159.79 / (1 / other_channels + 100)
+	if other_channels != 0: tnd_out = 159.79 / (1 / other_channels + 100)
 	var output: float = pulse_out + tnd_out
 	
 	output *= 32768 - 1

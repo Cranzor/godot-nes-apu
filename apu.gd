@@ -105,8 +105,8 @@ func handle_apu_write(register_and_value: PackedStringArray):
 		"400B" :
 			triangle.set_length_counter(value)
 			triangle.timer_high = value
-			triangle.linear_counter = triangle.linear_counter_load
 			triangle.set_period()
+			triangle.linear_counter_reload_flag = true
 		"400C" :
 			noise.set_length_counter_halt(value)
 			noise.set_volume(value)
@@ -115,6 +115,17 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			noise.set_noise_period(value)
 		"400F" : noise.set_length_counter(value)
 
+
+# this is necessary because we need to know what was written so far
+# otherwise, there could be issues. only setting values that have caused issues for now
+func set_initial_state(state: Dictionary):
+	pulse_1.length_counter_halt = state["apu.square1.envelope.lengthCounter.halt"]
+	pulse_2.length_counter_halt = state["apu.square2.envelope.lengthCounter.halt"]
+	triangle.length_counter_halt = state["apu.triangle.lengthCounter.halt"]
+	noise.length_counter_halt = state["apu.noise.envelope.lengthCounter.halt"]
+
+	triangle.linear_counter = state["apu.triangle.linearCounter"]
+	triangle.linear_counter_load = state["apu.triangle.linearCounterReload"]
 
 func mix(pulse_1_sample: int, pulse_2_sample: int, triangle_sample: int, noise_sample: int) -> void:
 	var data: PackedByteArray

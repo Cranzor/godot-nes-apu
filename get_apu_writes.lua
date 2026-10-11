@@ -14,10 +14,40 @@ local can_press_start = true
 local can_press_end = true
 local final_string = ""
 
+
+function string.starts(String,Start)
+   return string.sub(String,1,string.len(Start))==Start
+end
+
+
+function get_starting_state() -- from DisplayState.lua built-in script
+  local state = emu.getState()
+
+  local keys={}
+  local n=0
+  for k,v in pairs(state) do
+    n=n+1
+    keys[n]=k
+  end
+
+  table.sort(keys)
+
+  local output = ''
+  for i = 1, #keys do
+    if string.starts(keys[i], "apu") then
+      output = output .. keys[i] ..': ' .. tostring(state[keys[i]]) .. '\r'
+    end
+  end
+
+  final_string = output .. ","
+end
+
+
 function set_started_status() -- runs every frame
   if emu.isKeyPressed("S") and can_press_start then
     started = true
     can_press_start = false
+    get_starting_state()
     emu.log("Logging all APU writes.")
   elseif emu.isKeyPressed("D") and can_press_end then
     started = false

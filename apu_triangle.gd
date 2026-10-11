@@ -9,7 +9,7 @@ var linear_counter: int
 
 
 func clock() -> void:
-	if linear_counter > 0:
+	if length_counter > 0 and linear_counter > 0:
 		clock_sequencer_timer()
 		if sequencer_timer < 0:
 			sequencer_timer = period
@@ -29,9 +29,13 @@ func get_sample() -> int:
 
 
 func quarter_frame() -> void:
-	if not length_counter_halt: # TODO: have this actually disable reload flag
+	if linear_counter_reload_flag: linear_counter = linear_counter_load
+	else:
 		linear_counter -= 1
 		linear_counter = clampi(linear_counter, 0, linear_counter_load)
+		
+	if not length_counter_halt:
+		linear_counter_reload_flag = false
 
 
 func set_linear_counter_load(value: String) -> void:

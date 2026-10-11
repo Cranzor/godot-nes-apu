@@ -29,8 +29,9 @@ func quarter_frame() -> void:
 
 
 func half_frame() -> void:
-	length_counter -= 1
-	length_counter = clampi(length_counter, 0, 254)
+	if not length_counter_halt:
+		length_counter -= 1
+		length_counter = clampi(length_counter, 0, 254)
 
 
 func get_raw_period(low_raw_period: String, high_raw_period: String) -> int:
@@ -43,6 +44,12 @@ func get_raw_period(low_raw_period: String, high_raw_period: String) -> int:
 
 func clock_sequencer_timer() -> void:
 	sequencer_timer -= 1
+
+
+func set_length_counter_halt(value: String) -> void: # pulse and noise use this as is, but triangle overrides it
+	var val: int = BinOps.get_value_of_bits(value, 5, 5)
+	if val: length_counter_halt = true
+	else: length_counter_halt = false
 
 
 func set_volume(value: String) -> void:

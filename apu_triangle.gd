@@ -17,13 +17,21 @@ func clock() -> void:
 			if phase > 31: phase = 0
 
 
+func set_length_counter_halt(value: String) -> void:
+	var val: int = BinOps.get_value_of_bits(value, 7, 7)
+	if val: length_counter_halt = true
+	else: length_counter_halt = false
+
+
 func get_sample() -> int:
-	return SEQUENCE[phase]
+	if period < 2: return 7 # avoid aliasing from ultrasonic frequencies
+	else: return SEQUENCE[phase]
 
 
 func quarter_frame() -> void:
-	linear_counter -= 1
-	linear_counter = clampi(linear_counter, 0, linear_counter_load)
+	if not length_counter_halt: # TODO: have this actually disable reload flag
+		linear_counter -= 1
+		linear_counter = clampi(linear_counter, 0, linear_counter_load)
 
 
 func set_linear_counter_load(value: String) -> void:

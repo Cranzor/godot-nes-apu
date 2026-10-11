@@ -36,6 +36,9 @@ func run_one_frame() -> void:
 				triangle.quarter_frame()
 			
 			if is_half_frame(i):
+				pulse_1.half_frame()
+				pulse_2.half_frame()
+				triangle.half_frame()
 				noise.half_frame()
 			
 			if noise.period and i % noise.period == 0: noise.shift_register_clock()
@@ -71,33 +74,42 @@ func handle_apu_write(register_and_value: PackedStringArray):
 	match register:
 		"4000" :
 			pulse_1.set_duty_cycle(value)
+			pulse_1.set_length_counter_halt(value)
 			pulse_1.set_volume(value)
 		"4002" :
 			pulse_1.timer_low = value
 			pulse_1.set_period()
 		"4003" :
+			pulse_1.set_length_counter(value)
 			pulse_1.timer_high = value
 			pulse_1.phase = 0
 			pulse_1.set_period()
 		"4004" :
 			pulse_2.set_duty_cycle(value)
+			pulse_2.set_length_counter_halt(value)
 			pulse_2.set_volume(value)
 		"4006" :
 			pulse_2.timer_low = value
 			pulse_2.set_period()
 		"4007" :
+			pulse_2.set_length_counter(value)
 			pulse_2.timer_high = value
 			pulse_2.phase = 0
 			pulse_2.set_period()
-		"4008" : triangle.set_linear_counter_load(value)
+		"4008" :
+			triangle.set_length_counter_halt(value)
+			triangle.set_linear_counter_load(value)
 		"400A" :
 			triangle.timer_low = value
 			triangle.set_period()
 		"400B" :
+			triangle.set_length_counter(value)
 			triangle.timer_high = value
 			triangle.linear_counter = triangle.linear_counter_load
 			triangle.set_period()
-		"400C" : noise.set_volume(value)
+		"400C" :
+			noise.set_length_counter_halt(value)
+			noise.set_volume(value)
 		"400E" :
 			noise.set_mode(value)
 			noise.set_noise_period(value)

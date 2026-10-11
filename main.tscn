@@ -7,3 +7,11 @@
 script = ExtResource("1_ig7tw")
 
 [node name="Apu" parent="." unique_id=1915608643 instance=ExtResource("3_h2yge")]
+
+[node name="Replay" type="Button" parent="." unique_id=762561657]
+visible = false
+offset_left = 536.0
+offset_top = 294.0
+offset_right = 596.0
+offset_bottom = 325.0
+text = "Replay"

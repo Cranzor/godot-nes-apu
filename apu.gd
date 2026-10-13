@@ -33,7 +33,10 @@ func run_one_frame() -> void:
 				noise.clock()
 			
 			if is_quarter_frame(i):
+				pulse_1.quarter_frame()
+				pulse_2.quarter_frame()
 				triangle.quarter_frame()
+				noise.quarter_frame()
 			
 			if is_half_frame(i):
 				pulse_1.half_frame()
@@ -75,7 +78,9 @@ func handle_apu_write(register_and_value: PackedStringArray):
 		"4000" :
 			pulse_1.set_duty_cycle(value)
 			pulse_1.set_length_counter_halt(value)
+			pulse_1.set_constant_volume(value)
 			pulse_1.set_volume(value)
+		"4001" : pulse_1.set_sweep(value)
 		"4002" :
 			pulse_1.timer_low = value
 			pulse_1.set_period()
@@ -84,10 +89,13 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			pulse_1.timer_high = value
 			pulse_1.phase = 0
 			pulse_1.set_period()
+			pulse_1.envelope_start_flag = true
 		"4004" :
 			pulse_2.set_duty_cycle(value)
 			pulse_2.set_length_counter_halt(value)
+			pulse_2.set_constant_volume(value)
 			pulse_2.set_volume(value)
+		"4005" : pulse_2.set_sweep(value)
 		"4006" :
 			pulse_2.timer_low = value
 			pulse_2.set_period()
@@ -96,6 +104,7 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			pulse_2.timer_high = value
 			pulse_2.phase = 0
 			pulse_2.set_period()
+			pulse_2.envelope_start_flag = true
 		"4008" :
 			triangle.set_length_counter_halt(value)
 			triangle.set_linear_counter_load(value)
@@ -109,11 +118,19 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			triangle.linear_counter_reload_flag = true
 		"400C" :
 			noise.set_length_counter_halt(value)
+			noise.set_constant_volume(value)
 			noise.set_volume(value)
 		"400E" :
 			noise.set_mode(value)
 			noise.set_noise_period(value)
-		"400F" : noise.set_length_counter(value)
+		"400F" :
+			noise.set_length_counter(value)
+			noise.envelope_start_flag = true
+		"4015" :
+			var noise_enabled: int = BinOps.get_value_of_bits(value, 3, 3)
+			var triangle_enabled: int = BinOps.get_value_of_bits(value, 2, 2)
+			var pulse_2_enabled: int = BinOps.get_value_of_bits(value, 1, 1)
+			var pulse_1_enabled: int = BinOps.get_value_of_bits(value, 0, 0)
 
 
 # this is necessary because we need to know what was written so far
@@ -126,6 +143,16 @@ func set_initial_state(state: Dictionary):
 
 	triangle.linear_counter = state["apu.triangle.linearCounter"]
 	triangle.linear_counter_load = state["apu.triangle.linearCounterReload"]
+	
+	pulse_1.sweep_clock_counter = state["apu.square1.sweepDivider"]
+	pulse_1.sweep_enabled = state["apu.square1.sweepEnabled"]
+	pulse_1.sweep_negate = state["apu.square1.sweepNegate"]
+	pulse_1.sweep_period = state["apu.square1.sweepPeriod"]
+	pulse_1.sweep_shift = state["apu.square1.sweepShift"]
+	
+	pulse_1.constant_volume = state["apu.square1.envelope.constantVolume"]
+	pulse_2.constant_volume = state["apu.square2.envelope.constantVolume"]
+	noise.constant_volume = state["apu.noise.envelope.constantVolume"]
 
 func mix(pulse_1_sample: int, pulse_2_sample: int, triangle_sample: int, noise_sample: int) -> void:
 	var data: PackedByteArray

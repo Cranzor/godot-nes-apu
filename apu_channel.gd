@@ -14,6 +14,11 @@ var sequencer_timer: int
 var period: int
 var length_counter: int
 var phase: int
+var enabled: int = 1
+
+var envelope_start_flag: int
+var envelope_divider: int
+var envelope_decay_level_counter: int
 
 
 func clock() -> void:
@@ -25,7 +30,21 @@ func get_sample() -> int:
 
 
 func quarter_frame() -> void:
-	pass
+	if not envelope_start_flag:
+		envelope_divider -= 1
+	else:
+		envelope_start_flag = false
+		envelope_decay_level_counter = 15
+		envelope_divider = volume + 1
+	
+	if envelope_divider == 0:
+		envelope_divider = volume + 1
+		
+		if envelope_decay_level_counter > 0:
+			envelope_decay_level_counter -= 1
+			# TODO: add loop handling
+	
+	if not constant_volume: volume = envelope_decay_level_counter
 
 
 func half_frame() -> void:
@@ -50,6 +69,12 @@ func set_length_counter_halt(value: String) -> void: # pulse and noise use this 
 	var val: int = BinOps.get_value_of_bits(value, 5, 5)
 	if val: length_counter_halt = true
 	else: length_counter_halt = false
+
+
+func set_constant_volume(value: String) -> void:
+	var val: int = BinOps.get_value_of_bits(value, 4, 4)
+	if val: constant_volume = true
+	else: constant_volume = false
 
 
 func set_volume(value: String) -> void:

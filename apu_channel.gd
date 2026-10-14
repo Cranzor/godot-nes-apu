@@ -43,8 +43,6 @@ func quarter_frame() -> void:
 		if envelope_decay_level_counter > 0:
 			envelope_decay_level_counter -= 1
 			# TODO: add loop handling
-	
-	if not constant_volume: volume = envelope_decay_level_counter
 
 
 func half_frame() -> void:

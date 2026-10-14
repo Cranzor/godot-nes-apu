@@ -42,7 +42,12 @@ func get_sample() -> int:
 	if period > 0: val = int(duty_cycle[phase])
 	if length_counter < 8: return 0
 	if enabled == 0: return 0
-	return val * volume
+	
+	var output_vol: int
+	if constant_volume: output_vol = volume
+	else: output_vol = envelope_decay_level_counter
+	
+	return val * output_vol
 
 
 func set_duty_cycle(value: String) -> void:

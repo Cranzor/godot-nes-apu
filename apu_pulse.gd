@@ -10,6 +10,8 @@ var sweep_silence: bool
 
 var sweep_clock_counter: int
 var sweep_reload_flag: bool
+var sweep_target_period: int
+var change_amount: int
 
 
 func clock() -> void:
@@ -22,14 +24,11 @@ func clock() -> void:
 
 func half_frame() -> void:
 	super()
-	if sweep_clock_counter == 0 and sweep_enabled and sweep_shift != 0: # TODO: add condition for not being muted
-		var change_amount: int = period >> sweep_shift
-		if sweep_negate: change_amount = -change_amount
-		var target_period = period + change_amount
-		if target_period < 8 or target_period > 0x7ff:
-			pass #TODO: add mute
-		else:
-			period = target_period
+	
+	update_sweep_target_period()
+
+	if sweep_clock_counter == 0 and sweep_enabled and sweep_shift != 0 and sweep_target_period < 0x7ff:
+		period = sweep_target_period
 		
 	if sweep_clock_counter == 0 or sweep_reload_flag:
 		sweep_clock_counter = sweep_period
@@ -37,11 +36,19 @@ func half_frame() -> void:
 	else: sweep_clock_counter -= 1
 
 
+func update_sweep_target_period() -> void:
+	change_amount = period >> sweep_shift
+	if sweep_negate: change_amount = -change_amount
+	sweep_target_period = period + change_amount
+	if sweep_target_period < 0: sweep_target_period = 0
+
+
 func get_sample() -> int:
+	if enabled == 0 or length_counter == 0 or period < 8 or sweep_target_period > 0x7ff:
+		return 0
+	
 	var val: int = 0
 	if period > 0: val = int(duty_cycle[phase])
-	if length_counter < 8: return 0
-	if enabled == 0: return 0
 	
 	var output_vol: int
 	if constant_volume: output_vol = volume
@@ -67,6 +74,7 @@ func set_period() -> void:
 	super()
 	if period != prev_period: phase = 0
 	sequencer_timer = period + 1
+	update_sweep_target_period()
 
 
 func set_sweep(value) -> void:

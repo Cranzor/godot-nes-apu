@@ -127,10 +127,15 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			noise.set_length_counter(value)
 			noise.envelope_start_flag = true
 		"4015" :
-			var noise_enabled: int = BinOps.get_value_of_bits(value, 3, 3)
-			var triangle_enabled: int = BinOps.get_value_of_bits(value, 2, 2)
-			var pulse_2_enabled: int = BinOps.get_value_of_bits(value, 1, 1)
-			var pulse_1_enabled: int = BinOps.get_value_of_bits(value, 0, 0)
+			noise.enabled = BinOps.get_value_of_bits(value, 3, 3)
+			triangle.enabled = BinOps.get_value_of_bits(value, 2, 2)
+			pulse_2.enabled = BinOps.get_value_of_bits(value, 1, 1)
+			pulse_1.enabled = BinOps.get_value_of_bits(value, 0, 0)
+			
+			noise.reset_length_counter()
+			triangle.reset_length_counter()
+			pulse_2.reset_length_counter()
+			pulse_1.reset_length_counter()
 
 
 # this is necessary because we need to know what was written so far

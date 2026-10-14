@@ -88,3 +88,7 @@ func set_length_counter(value: String) -> void:
 	var length_counter_index = BinOps.get_value_of_bits(value, 3, 7)
 	var length_counter_table: Array = [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14, 12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
 	length_counter = length_counter_table[length_counter_index]
+
+
+func reset_length_counter() -> void:
+	if not enabled: length_counter = 0

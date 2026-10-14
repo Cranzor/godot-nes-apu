@@ -42,7 +42,8 @@ func quarter_frame() -> void:
 		
 		if envelope_decay_level_counter > 0:
 			envelope_decay_level_counter -= 1
-			# TODO: add loop handling
+		elif length_counter_halt: # length_counter_halt is same value as loop flag
+			envelope_decay_level_counter = 15
 
 
 func half_frame() -> void:

@@ -8,7 +8,12 @@ var feedback_output: int
 
 func get_sample() -> int:
 	if length_counter <= 0: return 0
-	return feedback_output * volume
+	
+	var output_vol: int
+	if constant_volume: output_vol = volume
+	else: output_vol = envelope_decay_level_counter
+	
+	return feedback_output * output_vol
 
 
 func set_mode(value: String) -> void:

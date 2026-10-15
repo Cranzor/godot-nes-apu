@@ -16,53 +16,62 @@ var pulse_2: APUPulse = APUPulse.new()
 var triangle: APUTriangle = APUTriangle.new()
 var noise: APUNoise = APUNoise.new()
 
+var is_apu_cycle: bool = true
 var output_data: PackedByteArray
 
 
-func clock() -> void:
-	pass
-
-
 func run_one_frame() -> void:
+	var step_amount_counter: int = 0
+	var noise_period_counter: int = 0
+	
 	for i in cycles_per_frame:
+		is_apu_cycle = !is_apu_cycle # apu cycle = every other cpu cycle
+		var quarter_or_half: int = is_quarter_or_half_frame(i) # returns 1 if quarter, 2 if quarter and half
+		
 		triangle.clock() # triangle sequencer is clocked every cpu cycle
-		if i: # avoid modulo by 0 errors
-			if is_apu_cycle(i): # apu cycle = every other cpu cycle
-				pulse_1.clock()
-				pulse_2.clock()
-				noise.clock()
-			
-			if is_quarter_frame(i):
-				pulse_1.quarter_frame()
-				pulse_2.quarter_frame()
-				triangle.quarter_frame()
-				noise.quarter_frame()
-			
-			if is_half_frame(i):
-				pulse_1.half_frame()
-				pulse_2.half_frame()
-				triangle.half_frame()
-				noise.half_frame()
-			
-			if noise.period and i % noise.period == 0: noise.shift_register_clock()
-			
-			if is_step_amount_cycle(i):
-				mix(pulse_1.get_sample(), pulse_2.get_sample(), triangle.get_sample(), noise.get_sample())
+		
+		if is_apu_cycle:
+			pulse_1.clock()
+			pulse_2.clock()
+			noise.clock()
+		
+		if quarter_or_half > 0: # quarter frame
+			pulse_1.quarter_frame()
+			pulse_2.quarter_frame()
+			triangle.quarter_frame()
+			noise.quarter_frame()
+		
+		if quarter_or_half == 2: # half frame
+			pulse_1.half_frame()
+			pulse_2.half_frame()
+			triangle.half_frame()
+			noise.half_frame()
+		
+		if noise_period_counter == noise.period - 1:
+			noise_period_counter = 0
+			noise.shift_register_clock()
+		else: noise_period_counter += 1
+		
+		if step_amount_counter == sample_step_amount - 1: # grabs a sample every nth cycle, based on sample_step_amount
+			step_amount_counter = 0
+			mix(pulse_1.get_sample(), pulse_2.get_sample(), triangle.get_sample(), noise.get_sample())
+		else: step_amount_counter += 1
 
 
-func is_apu_cycle(cpu_cycle: int) -> bool:
-	if cpu_cycle % 2 != 0: return true
-	return false
-
-
-func is_quarter_frame(cpu_cycle: int) -> bool:
-	if cpu_cycle == sequence_step_1 or cpu_cycle == sequence_step_2 or cpu_cycle == sequence_step_3 or cpu_cycle == sequence_step_4: return true
-	return false
-
-
-func is_half_frame(cpu_cycle: int) -> bool:
-	if cpu_cycle == sequence_step_2 or cpu_cycle == sequence_step_4: return true
-	return false
+func is_quarter_or_half_frame(cpu_cycle: int) -> int:
+	var is_quarter: int = 0
+	var is_half: int = 0
+	
+	if cpu_cycle == sequence_step_1: is_quarter = 1
+	elif cpu_cycle == sequence_step_2:
+		is_quarter = 1
+		is_half = 1
+	elif cpu_cycle == sequence_step_3: is_quarter = 1
+	elif cpu_cycle == sequence_step_4:
+		is_quarter = 1
+		is_half = 1
+	
+	return is_quarter + is_half
 
 
 func is_step_amount_cycle(cpu_cycle: int) -> bool:
@@ -158,6 +167,7 @@ func set_initial_state(state: Dictionary):
 	pulse_1.constant_volume = state["apu.square1.envelope.constantVolume"]
 	pulse_2.constant_volume = state["apu.square2.envelope.constantVolume"]
 	noise.constant_volume = state["apu.noise.envelope.constantVolume"]
+
 
 func mix(pulse_1_sample: int, pulse_2_sample: int, triangle_sample: int, noise_sample: int) -> void:
 	var data: PackedByteArray

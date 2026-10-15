@@ -27,17 +27,14 @@ func set_noise_period(value: String) -> void:
 
 
 func shift_register_clock() -> void:
-	var shift_register_bin: String = String.num_int64(linear_feedback_shift_register, 2).pad_zeros(15)
+	var bit_0: int = (linear_feedback_shift_register & (1 << 0)) >> 0
+	var bit_1: int = (linear_feedback_shift_register & (1 << 1)) >> 1
+	var bit_6: int = (linear_feedback_shift_register & (1 << 6)) >> 6
 
-	var bit_0: String = shift_register_bin[-1]
-	var bit_1: String = shift_register_bin[-2]
-	var bit_6: String = shift_register_bin[-7]
-	var feedback: String
-	if mode: feedback = String.num_int64(int(bit_0)^int(bit_6), 2)
-	else: feedback = String.num_int64(int(bit_0)^int(bit_1), 2)
-	feedback_output = feedback.bin_to_int()
-	
+	if mode: feedback_output = bit_0 ^ bit_6
+	else: feedback_output = bit_0 ^ bit_1
+
 	linear_feedback_shift_register = linear_feedback_shift_register>>1
-	var new_shift_register_bin: String = String.num_int64(linear_feedback_shift_register, 2).pad_zeros(15)
-	new_shift_register_bin = feedback + new_shift_register_bin.erase(0, 1)
-	linear_feedback_shift_register = new_shift_register_bin.bin_to_int()
+	
+	if feedback_output == 1: linear_feedback_shift_register = linear_feedback_shift_register | (1 << 14)
+	else: linear_feedback_shift_register = linear_feedback_shift_register & ~(1 << 14)

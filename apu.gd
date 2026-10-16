@@ -20,6 +20,10 @@ var is_apu_cycle: bool = true
 var output_data: PackedByteArray
 
 
+func _init() -> void:
+	pulse_1.is_pulse_1 = true
+
+
 func run_one_frame() -> void:
 	var step_amount_counter: int = 0
 	var noise_period_counter: int = 0

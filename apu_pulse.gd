@@ -12,6 +12,7 @@ var sweep_clock_counter: int
 var sweep_reload_flag: bool
 var sweep_target_period: int
 var change_amount: int
+var is_pulse_1: bool = false
 
 
 func clock() -> void:
@@ -38,7 +39,9 @@ func half_frame() -> void:
 
 func update_sweep_target_period() -> void:
 	change_amount = period >> sweep_shift
-	if sweep_negate: change_amount = -change_amount
+	if sweep_negate:
+		change_amount = -change_amount
+		if is_pulse_1: change_amount -= 1
 	sweep_target_period = period + change_amount
 	if sweep_target_period < 0: sweep_target_period = 0
 

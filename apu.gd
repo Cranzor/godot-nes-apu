@@ -147,7 +147,7 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			dmc.irq_interrupt_flag = dmc.sample_end_interrupt
 			dmc.sample_loop_flag = BinOps.get_value_of_bits(value, 6, 6)
 			dmc.set_playback_rate(value)
-		"4011" : dmc.counter = BinOps.get_value_of_bits(value, 0, 6)
+		"4011" : dmc.output = BinOps.get_value_of_bits(value, 0, 6)
 		"4012" : dmc.set_sample_address(value)
 		"4013" : dmc.set_sample_length(value)
 		"4015" :

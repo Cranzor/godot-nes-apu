@@ -15,6 +15,7 @@ var pulse_1: APUPulse = APUPulse.new()
 var pulse_2: APUPulse = APUPulse.new()
 var triangle: APUTriangle = APUTriangle.new()
 var noise: APUNoise = APUNoise.new()
+var dmc: APUDMC = APUDMC.new()
 
 var is_apu_cycle: bool = true
 var output_data: PackedByteArray
@@ -27,6 +28,7 @@ func _init() -> void:
 func run_one_frame() -> void:
 	var step_amount_counter: int = 0
 	var noise_period_counter: int = 0
+	var dmc_rate_counter: int = 0
 	
 	for i in cycles_per_frame:
 		is_apu_cycle = !is_apu_cycle # apu cycle = every other cpu cycle
@@ -38,6 +40,7 @@ func run_one_frame() -> void:
 			pulse_1.clock()
 			pulse_2.clock()
 			noise.clock()
+			dmc.clock()
 		
 		if quarter_or_half > 0: # quarter frame
 			pulse_1.quarter_frame()
@@ -58,7 +61,7 @@ func run_one_frame() -> void:
 		
 		if step_amount_counter == sample_step_amount - 1: # grabs a sample every nth cycle, based on sample_step_amount
 			step_amount_counter = 0
-			mix(pulse_1.get_sample(), pulse_2.get_sample(), triangle.get_sample(), noise.get_sample())
+			mix(pulse_1.get_sample(), pulse_2.get_sample(), triangle.get_sample(), noise.get_sample(), dmc.get_sample())
 		else: step_amount_counter += 1
 
 
@@ -139,7 +142,16 @@ func handle_apu_write(register_and_value: PackedStringArray):
 		"400F" :
 			noise.set_length_counter(value)
 			noise.envelope_start_flag = true
+		"4010" :
+			dmc.sample_end_interrupt = BinOps.get_value_of_bits(value, 7, 7)
+			dmc.irq_interrupt_flag = dmc.sample_end_interrupt
+			dmc.sample_loop_flag = BinOps.get_value_of_bits(value, 6, 6)
+			dmc.set_playback_rate(value)
+		"4011" : dmc.counter = BinOps.get_value_of_bits(value, 0, 6)
+		"4012" : dmc.set_sample_address(value)
+		"4013" : dmc.set_sample_length(value)
 		"4015" :
+			dmc.enabled = BinOps.get_value_of_bits(value, 4, 4)
 			noise.enabled = BinOps.get_value_of_bits(value, 3, 3)
 			triangle.enabled = BinOps.get_value_of_bits(value, 2, 2)
 			pulse_2.enabled = BinOps.get_value_of_bits(value, 1, 1)
@@ -149,6 +161,9 @@ func handle_apu_write(register_and_value: PackedStringArray):
 			triangle.reset_length_counter()
 			pulse_2.reset_length_counter()
 			pulse_1.reset_length_counter()
+			
+			dmc.irq_interrupt_flag = false
+			dmc.determine_playback()
 
 
 # this is necessary because we need to know what was written so far
@@ -171,14 +186,23 @@ func set_initial_state(state: Dictionary):
 	pulse_1.constant_volume = state["apu.square1.envelope.constantVolume"]
 	pulse_2.constant_volume = state["apu.square2.envelope.constantVolume"]
 	noise.constant_volume = state["apu.noise.envelope.constantVolume"]
+	
+	dmc.sample_address = state["apu.dmc.sampleAddr"]
+	dmc.sample_length = state["apu.dmc.sampleLength"]
+	dmc.mem_read_address_counter = state["apu.dmc.currentAddr"]
+	dmc.timer = state["apu.dmc.timer.period"]
+	dmc.silence_flag = state["apu.dmc.silenceFlag"]
+	dmc.mem_read_bytes_remaining = state["apu.dmc.bytesRemaining"]
+	dmc.output = state["apu.dmc.outputLevel"]
+	dmc.bits_remaining = state["apu.dmc.bitsRemaining"]
 
 
-func mix(pulse_1_sample: int, pulse_2_sample: int, triangle_sample: int, noise_sample: int) -> void:
+func mix(pulse_1_sample: int, pulse_2_sample: int, triangle_sample: int, noise_sample: int, dmc_sample: int) -> void:
 	var data: PackedByteArray
 	data.resize(2)
 	
 	var pulse_out: float = 95.88 / (8128.0 / (pulse_1_sample + pulse_2_sample)) + 100
-	var other_channels: float = (float(triangle_sample) / 8227.0) + (float(noise_sample) / 12241.0) + (0)
+	var other_channels: float = (float(triangle_sample) / 8227.0) + (float(noise_sample) / 12241.0) + (float(dmc_sample) / 22638.0)
 	var tnd_out: float = 0
 	if other_channels != 0: tnd_out = 159.79 / (1 / other_channels + 100)
 	var output: float = pulse_out + tnd_out

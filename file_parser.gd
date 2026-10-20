@@ -55,3 +55,24 @@ static func get_write_data() -> Array:
 			counter += 6 # each register + value pairing is 6 characters, so skip to the next 6 characters
 	
 	return all_data
+
+
+static func get_dmc_sample_data() -> Dictionary:
+	var file_content: String = FileAccess.open(file_path, FileAccess.READ).get_as_text()
+	var sample_data: String = file_content.split(",")[2].strip_edges(true, true)
+	var sample_data_separated: PackedStringArray = sample_data.split("\n")
+	var register_to_data: Dictionary[int, int]
+	
+	for sample in sample_data_separated:
+		var register: String = sample.substr(0, 4)
+		var data: String = sample.substr(4, -1)
+		
+		var counter: int = 0
+		
+		for i in data.length() / 2:
+			var byte_hex: String = data.substr(counter, 2)
+			register_to_data[register.hex_to_int() + i] = byte_hex.hex_to_int()
+			##print("%x" % byte_hex.hex_to_int())
+			counter += 2
+	
+	return register_to_data

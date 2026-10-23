@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://b1sf7eqn4srfo"]
+
+[ext_resource type="Script" uid="uid://d2t85ynkgojdg" path="res://music_display.gd" id="1_eq875"]
+[ext_resource type="Script" uid="uid://dw4hqfk4x6mn" path="res://piano.gd" id="1_h1j6j"]
+
+[node name="MusicDisplay" type="Control" unique_id=503516599]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_eq875")
+
+[node name="Piano" type="HBoxContainer" parent="." unique_id=145861519 node_paths=PackedStringArray("white_key")]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -80.0
+offset_right = 40.0
+grow_vertical = 0
+script = ExtResource("1_h1j6j")
+white_key = NodePath("WhiteKey")
+
+[node name="WhiteKey" type="ColorRect" parent="Piano" unique_id=545951177]
+custom_minimum_size = Vector2(17, 80)
+layout_mode = 2

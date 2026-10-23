@@ -1,5 +1,7 @@
 extends Node
 @onready var apu: APU = $Apu
+@onready var music_display: Control = $MusicDisplay
+@onready var piano: HBoxContainer = $MusicDisplay/Piano
 
 
 func _ready():
@@ -21,12 +23,29 @@ func on_files_dropped(files: PackedStringArray):
 	print(info)
 	for frame in write_data:
 		for register_and_value in frame: apu.handle_apu_write(register_and_value)
+		update_display_vals()
 		apu.run_one_frame()
 	apu.stream.data += apu.output_data
 	apu.play()
 	print("Finished")
+	piano.start = true
 	$Replay.show()
 
 
 func _on_replay_pressed():
 	apu.play()
+
+
+func update_display_vals() -> void:
+	var pulse_1_pitch: float = music_display.get_hz_from_period(apu.pulse_1.period)
+	var pulse_2_pitch: float = music_display.get_hz_from_period(apu.pulse_2.period)
+	var triangle_pitch: float = music_display.get_hz_from_period(apu.triangle.period, true)
+	
+	if apu.pulse_1.volume == 0: piano.pulse_1_key_press_each_frame.append(0)
+	else: piano.pulse_1_key_press_each_frame.append(piano.get_piano_key_from_pitch(pulse_1_pitch))
+	
+	if apu.pulse_2.volume == 0: piano.pulse_2_key_press_each_frame.append(0)
+	else: piano.pulse_2_key_press_each_frame.append(piano.get_piano_key_from_pitch(pulse_2_pitch))
+	
+	if apu.triangle.period < 2 or apu.triangle.length_counter <= 0 or apu.triangle.linear_counter <= 0: piano.triangle_key_press_each_frame.append(0)
+	else: piano.triangle_key_press_each_frame.append(piano.get_piano_key_from_pitch(triangle_pitch))

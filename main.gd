@@ -1,7 +1,7 @@
 extends Node
 @onready var apu: APU = $Apu
 @onready var music_display: Control = $MusicDisplay
-@onready var piano: HBoxContainer = $MusicDisplay/Piano
+@onready var piano: Control = $MusicDisplay/Piano
 
 
 func _ready():
@@ -34,6 +34,7 @@ func on_files_dropped(files: PackedStringArray):
 
 func _on_replay_pressed():
 	apu.play()
+	piano.current_frame = 0
 
 
 func update_display_vals() -> void:

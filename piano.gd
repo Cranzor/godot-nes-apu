@@ -1,4 +1,4 @@
-extends HBoxContainer
+extends Control
 
 var pitches: PackedFloat64Array = [
 27.50000, 29.13524, 30.86771, 32.70320, 34.64783, 36.70810, 38.89087, 41.20344, 43.65353, 46.24930, 48.99943, 51.91309, # 1-12
@@ -14,9 +14,7 @@ var pitches: PackedFloat64Array = [
 var num_white_keys: int = 52
 var num_black_keys: int = 36
 
-@export var white_key: ColorRect
-
-var all_keys: Dictionary[int, ColorRect]
+var all_keys: Dictionary[int, PianoKey]
 var pitch_to_key: Dictionary[float, int]
 
 var pulse_1_key_press_each_frame: Array
@@ -25,32 +23,85 @@ var triangle_key_press_each_frame: Array
 var current_frame: int = 0
 var start: bool = false
 
+var white_key: PianoKey = PianoKey.new()
+var black_key: PianoKey = PianoKey.new()
+var dividing_line: ColorRect = ColorRect.new()
+
+var white_key_style_box: StyleBoxFlat = StyleBoxFlat.new()
+var black_key_style_box: StyleBoxFlat = StyleBoxFlat.new()
+
+const WHITE_KEY_SIZE: Vector2 = Vector2(21.0, 80.0)
+const BLACK_KEY_SIZE: Vector2 = Vector2(11.0, 45.0)
+
 
 func _ready() -> void:
 	Engine.time_scale = 1.00164666 # match nes frame rate of 60.0988. _physics_process() will tick 60.0988 times per second
+	set_up_key_properties()
+	set_up_dividing_line()
 	
 	for i in num_white_keys + num_black_keys: # set each pitch to a piano key
 		pitch_to_key[pitches[i]] = i + 1
 	
+	generate_piano_keys()
+
+
+func generate_piano_keys() -> void:
 	var counter: int = 0
-	var multiplier: int = 0
+	var overall_count: int = 0
+	var key_pos_x: int = 0
 	
 	for i in num_white_keys: # assign each white key to a numbered key value
-		var new_key: ColorRect = white_key.duplicate()
-		add_child(new_key)
+		var new_white_key: PianoKey = white_key.duplicate()
+		new_white_key.position.x = key_pos_x
+		key_pos_x += WHITE_KEY_SIZE.x
 		
-		var black_keys: PackedInt32Array = [2, 5, 7, 10, 12]
+		var new_div_line: ColorRect = dividing_line.duplicate()
+		new_div_line.position.x = new_white_key.position.x - 1
+		
+		var black_key_numbers: PackedInt32Array = [2, 5, 7, 10, 12]
 		counter += 1
-		if counter in black_keys: counter += 1
-		all_keys[counter + multiplier] = new_key
+		if counter in black_key_numbers: # add black key
+			var new_black_key: PianoKey = black_key.duplicate()
+			new_black_key.is_white_key = false
+			new_black_key.position.x = new_white_key.position.x - BLACK_KEY_SIZE.x / 2
+			new_black_key.z_index = 1
+			add_child(new_black_key)
+			all_keys[counter + overall_count] = new_black_key
+			counter += 1
+		all_keys[counter + overall_count] = new_white_key
 		if counter > 12:
 			counter = 1
-			multiplier += 12
+			overall_count += 12
+		add_child(new_white_key)
+		if i > 0: add_child(new_div_line)
+
+
+func set_up_key_properties() -> void:
+	# white key
+	white_key_style_box.bg_color = Color.WHITE
+	white_key_style_box.corner_radius_bottom_left = 4
+	white_key_style_box.corner_radius_bottom_right = 4
+	
+	white_key.size = WHITE_KEY_SIZE
+	white_key.set("theme_override_styles/panel", white_key_style_box)
+
+	# black key
+	black_key_style_box.bg_color = Color.BLACK
+	black_key_style_box.corner_radius_bottom_left = 2
+	black_key_style_box.corner_radius_bottom_right = 2
+	
+	black_key.size = BLACK_KEY_SIZE
+	black_key.set("theme_override_styles/panel", black_key_style_box)
+
+
+func set_up_dividing_line() -> void:
+	dividing_line.color = Color.DIM_GRAY
+	dividing_line.size = Vector2(1, WHITE_KEY_SIZE.y - 2)
 
 
 func _physics_process(delta: float) -> void:
-	for key in all_keys: # set all keys to white
-		set_key_color(all_keys[key], Color.WHITE)
+	for key in all_keys: # reset all key colors
+		reset_key_color(all_keys[key])
 	
 	if start and current_frame < pulse_1_key_press_each_frame.size(): # set key value if a note is being played on this frame
 		if pulse_1_key_press_each_frame[current_frame] in all_keys: set_key_color(all_keys[pulse_1_key_press_each_frame[current_frame]], Color.BLUE)
@@ -88,5 +139,15 @@ func find_closest(val: float): # adapted from https://www.geeksforgeeks.org/dsa/
 	return res
 
 
-func set_key_color(key: ColorRect, color: Color) -> void:
-	key.color = color
+func set_key_color(key: PianoKey, color: Color) -> void:
+	var style_box: StyleBoxFlat
+	if key.is_white_key: style_box = white_key_style_box.duplicate()
+	else: style_box = black_key_style_box.duplicate()
+	style_box.bg_color = color
+	key.set("theme_override_styles/panel", style_box)
+
+
+func reset_key_color(key: PianoKey) -> void:
+	if key.is_white_key: key.set("theme_override_styles/panel", white_key_style_box)
+	else: key.set("theme_override_styles/panel", black_key_style_box)
+	

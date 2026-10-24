@@ -12,7 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_eq875")
 
-[node name="Piano" type="HBoxContainer" parent="." unique_id=145861519 node_paths=PackedStringArray("white_key")]
+[node name="Piano" type="Control" parent="." unique_id=1600092836]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -21,8 +21,9 @@ offset_top = -80.0
 offset_right = 40.0
 grow_vertical = 0
 script = ExtResource("1_h1j6j")
-white_key = NodePath("WhiteKey")
 
-[node name="WhiteKey" type="ColorRect" parent="Piano" unique_id=545951177]
-custom_minimum_size = Vector2(17, 80)
-layout_mode = 2
+[node name="Panel" type="Panel" parent="." unique_id=278084112]
+visible = false
+layout_mode = 0
+offset_right = 20.0
+offset_bottom = 80.0

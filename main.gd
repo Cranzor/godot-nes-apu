@@ -42,11 +42,11 @@ func update_display_vals() -> void:
 	var pulse_2_pitch: float = music_display.get_hz_from_period(apu.pulse_2.period)
 	var triangle_pitch: float = music_display.get_hz_from_period(apu.triangle.period, true)
 	
-	if apu.pulse_1.volume == 0: piano.pulse_1_key_press_each_frame.append(0)
-	else: piano.pulse_1_key_press_each_frame.append(piano.get_piano_key_from_pitch(pulse_1_pitch))
+	if apu.pulse_1.volume == 0: piano.handle_frame_update(piano.PULSE_1, pulse_1_pitch, true)
+	else: piano.handle_frame_update(piano.PULSE_1, pulse_1_pitch)
 	
-	if apu.pulse_2.volume == 0: piano.pulse_2_key_press_each_frame.append(0)
-	else: piano.pulse_2_key_press_each_frame.append(piano.get_piano_key_from_pitch(pulse_2_pitch))
+	if apu.pulse_2.volume == 0: piano.handle_frame_update(piano.PULSE_2, pulse_2_pitch, true)
+	else: piano.handle_frame_update(piano.PULSE_2, pulse_2_pitch)
 	
-	if apu.triangle.period < 2 or apu.triangle.length_counter <= 0 or apu.triangle.linear_counter <= 0: piano.triangle_key_press_each_frame.append(0)
-	else: piano.triangle_key_press_each_frame.append(piano.get_piano_key_from_pitch(triangle_pitch))
+	if apu.triangle.period < 2 or apu.triangle.length_counter <= 0 or apu.triangle.linear_counter <= 0: piano.handle_frame_update(piano.TRIANGLE, triangle_pitch, true)
+	else: piano.handle_frame_update(piano.TRIANGLE, triangle_pitch)

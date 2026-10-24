@@ -17,9 +17,7 @@ var num_black_keys: int = 36
 var all_keys: Dictionary[int, PianoKey]
 var pitch_to_key: Dictionary[float, int]
 
-var pulse_1_key_press_each_frame: Array
-var pulse_2_key_press_each_frame: Array
-var triangle_key_press_each_frame: Array
+var key_presses_each_frame: Dictionary[int, Array]
 var current_frame: int = 0
 var start: bool = false
 
@@ -32,6 +30,8 @@ var black_key_style_box: StyleBoxFlat = StyleBoxFlat.new()
 
 const WHITE_KEY_SIZE: Vector2 = Vector2(21.0, 80.0)
 const BLACK_KEY_SIZE: Vector2 = Vector2(11.0, 45.0)
+
+enum {PULSE_1, PULSE_2, TRIANGLE}
 
 
 func _ready() -> void:
@@ -103,15 +103,22 @@ func _physics_process(delta: float) -> void:
 	for key in all_keys: # reset all key colors
 		reset_key_color(all_keys[key])
 	
-	if start and current_frame < pulse_1_key_press_each_frame.size(): # set key value if a note is being played on this frame
-		if pulse_1_key_press_each_frame[current_frame] in all_keys: set_key_color(all_keys[pulse_1_key_press_each_frame[current_frame]], Color.BLUE)
-		if pulse_2_key_press_each_frame[current_frame] in all_keys: set_key_color(all_keys[pulse_2_key_press_each_frame[current_frame]], Color.PURPLE)
-		if triangle_key_press_each_frame[current_frame] in all_keys: set_key_color(all_keys[triangle_key_press_each_frame[current_frame]], Color.GREEN)
+	if start and current_frame < key_presses_each_frame[PULSE_1].size(): # set key value if a note is being played on this frame
+		if key_presses_each_frame[PULSE_1][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_1][current_frame]], Color("ff7085"))
+		if key_presses_each_frame[PULSE_2][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_2][current_frame]], Color("ffbf66"))
+		if key_presses_each_frame[TRIANGLE][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[TRIANGLE][current_frame]], Color("57b3ff"))
 		current_frame += 1
 
 
 func get_piano_key_from_pitch(pitch: float) -> int:
 	return(pitch_to_key[find_closest(pitch)])
+
+
+func handle_frame_update(channel: int, pitch: float, muted: bool = false) -> void:
+	var key_num: int = get_piano_key_from_pitch(pitch)
+	if !key_presses_each_frame.has(channel): key_presses_each_frame[channel] = []
+	if not muted: key_presses_each_frame[channel].append(key_num)
+	else: key_presses_each_frame[channel].append(0)
 
 
 func find_closest(val: float): # adapted from https://www.geeksforgeeks.org/dsa/find-closest-number-array/

@@ -33,6 +33,8 @@ const BLACK_KEY_SIZE: Vector2 = Vector2(11.0, 45.0)
 
 enum {PULSE_1, PULSE_2, TRIANGLE}
 
+@export var falling_notes: Control
+
 
 func _ready() -> void:
 	Engine.time_scale = 1.00164666 # match nes frame rate of 60.0988. _physics_process() will tick 60.0988 times per second
@@ -108,6 +110,7 @@ func _physics_process(delta: float) -> void:
 		if key_presses_each_frame[PULSE_2][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_2][current_frame]], Color("ffbf66"))
 		if key_presses_each_frame[TRIANGLE][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[TRIANGLE][current_frame]], Color("57b3ff"))
 		current_frame += 1
+		falling_notes.position.y += 1
 
 
 func get_piano_key_from_pitch(pitch: float) -> int:
@@ -119,6 +122,26 @@ func handle_frame_update(channel: int, pitch: float, muted: bool = false) -> voi
 	if !key_presses_each_frame.has(channel): key_presses_each_frame[channel] = []
 	if not muted: key_presses_each_frame[channel].append(key_num)
 	else: key_presses_each_frame[channel].append(0)
+
+
+func generate_falling_notes() -> void:
+	var last_key_num: int
+	var consecutive: int = 1
+	var screen_height: int = get_viewport_rect().size.y
+	
+	for key_index in key_presses_each_frame[TRIANGLE].size():
+		var key_num: int = key_presses_each_frame[TRIANGLE][key_index]
+		if key_num == last_key_num: consecutive += 1
+		else:
+			if last_key_num in all_keys: # if not 0 or above 88
+				var key: PianoKey = all_keys[last_key_num]
+				var note: ColorRect = ColorRect.new()
+				note.color = Color("57b3ff")
+				note.position = Vector2(key.position.x, -key_index + screen_height - WHITE_KEY_SIZE.y)
+				note.size = Vector2(key.size.x, consecutive)
+				falling_notes.add_child(note)
+			consecutive = 1
+		last_key_num = key_num
 
 
 func find_closest(val: float): # adapted from https://www.geeksforgeeks.org/dsa/find-closest-number-array/

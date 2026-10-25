@@ -26,6 +26,7 @@ func on_files_dropped(files: PackedStringArray):
 		update_display_vals()
 		apu.run_one_frame()
 	apu.stream.data += apu.output_data
+	piano.generate_falling_notes()
 	apu.play()
 	print("Finished")
 	piano.start = true

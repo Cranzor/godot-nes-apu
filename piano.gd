@@ -141,10 +141,16 @@ func create_channel_falling_notes(channel: int, color: Color) -> void:
 		else:
 			if last_key_num in all_keys: # if not 0 or above 88
 				var key: PianoKey = all_keys[last_key_num]
-				var note: ColorRect = ColorRect.new()
-				note.color = color
+				var note: Panel = Panel.new()
 				note.position = Vector2(key.position.x, -key_index + screen_height - WHITE_KEY_SIZE.y)
 				note.size = Vector2(key.size.x, consecutive)
+				var note_style_box: StyleBoxFlat = StyleBoxFlat.new()
+				note_style_box.bg_color = color
+				note_style_box.corner_radius_top_left = 2
+				note_style_box.corner_radius_top_right = 2
+				note_style_box.corner_radius_bottom_left = 2
+				note_style_box.corner_radius_bottom_right = 2
+				note.set("theme_override_styles/panel", note_style_box)
 				falling_notes.add_child(note)
 			consecutive = 1
 		last_key_num = key_num

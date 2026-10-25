@@ -20,6 +20,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="NotesMask" type="ColorRect" parent="." unique_id=2067779559]
+layout_mode = 0
+offset_top = 637.0
+offset_right = 1152.0
+offset_bottom = 662.0
+color = Color(0.101960786, 0.101960786, 0.101960786, 1)
+
 [node name="Piano" type="Control" parent="." unique_id=1600092836 node_paths=PackedStringArray("falling_notes")]
 layout_mode = 1
 anchors_preset = 2

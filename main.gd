@@ -35,7 +35,7 @@ func on_files_dropped(files: PackedStringArray):
 
 func _on_replay_pressed():
 	apu.play()
-	piano.current_frame = 0
+	piano.reset_display()
 
 
 func update_display_vals() -> void:

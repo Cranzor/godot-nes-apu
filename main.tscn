@@ -13,8 +13,7 @@ script = ExtResource("1_ig7tw")
 
 [node name="Replay" type="Button" parent="." unique_id=762561657]
 visible = false
-offset_left = 536.0
-offset_top = 294.0
-offset_right = 596.0
-offset_bottom = 325.0
+offset_left = 1092.0
+offset_right = 1152.0
+offset_bottom = 31.0
 text = "Replay"

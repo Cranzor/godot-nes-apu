@@ -32,6 +32,7 @@ const WHITE_KEY_SIZE: Vector2 = Vector2(21.0, 80.0)
 const BLACK_KEY_SIZE: Vector2 = Vector2(11.0, 45.0)
 
 enum {PULSE_1, PULSE_2, TRIANGLE}
+const channel_colors: Array[Color] = [Color("ff7085"), Color("ffbf66"), Color("57b3ff")]
 
 @export var falling_notes: Control
 
@@ -106,9 +107,9 @@ func _physics_process(delta: float) -> void:
 		reset_key_color(all_keys[key])
 	
 	if start and current_frame < key_presses_each_frame[PULSE_1].size(): # set key value if a note is being played on this frame
-		if key_presses_each_frame[PULSE_1][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_1][current_frame]], Color("ff7085"))
-		if key_presses_each_frame[PULSE_2][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_2][current_frame]], Color("ffbf66"))
-		if key_presses_each_frame[TRIANGLE][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[TRIANGLE][current_frame]], Color("57b3ff"))
+		if key_presses_each_frame[PULSE_1][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_1][current_frame]], channel_colors[PULSE_1])
+		if key_presses_each_frame[PULSE_2][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[PULSE_2][current_frame]], channel_colors[PULSE_2])
+		if key_presses_each_frame[TRIANGLE][current_frame] in all_keys: set_key_color(all_keys[key_presses_each_frame[TRIANGLE][current_frame]], channel_colors[TRIANGLE])
 		current_frame += 1
 		falling_notes.position.y += 1
 
@@ -124,24 +125,35 @@ func handle_frame_update(channel: int, pitch: float, muted: bool = false) -> voi
 	else: key_presses_each_frame[channel].append(0)
 
 
-func generate_falling_notes() -> void:
+func reset_display() -> void:
+	falling_notes.position.y -= current_frame
+	current_frame = 0
+
+
+func create_channel_falling_notes(channel: int, color: Color) -> void:
 	var last_key_num: int
 	var consecutive: int = 1
 	var screen_height: int = get_viewport_rect().size.y
 	
-	for key_index in key_presses_each_frame[TRIANGLE].size():
-		var key_num: int = key_presses_each_frame[TRIANGLE][key_index]
+	for key_index in key_presses_each_frame[channel].size():
+		var key_num: int = key_presses_each_frame[channel][key_index]
 		if key_num == last_key_num: consecutive += 1
 		else:
 			if last_key_num in all_keys: # if not 0 or above 88
 				var key: PianoKey = all_keys[last_key_num]
 				var note: ColorRect = ColorRect.new()
-				note.color = Color("57b3ff")
+				note.color = color
 				note.position = Vector2(key.position.x, -key_index + screen_height - WHITE_KEY_SIZE.y)
 				note.size = Vector2(key.size.x, consecutive)
 				falling_notes.add_child(note)
 			consecutive = 1
 		last_key_num = key_num
+
+
+func generate_falling_notes() -> void:
+	create_channel_falling_notes(PULSE_1, channel_colors[PULSE_1])
+	create_channel_falling_notes(PULSE_2, channel_colors[PULSE_2])
+	create_channel_falling_notes(TRIANGLE, channel_colors[TRIANGLE])
 
 
 func find_closest(val: float): # adapted from https://www.geeksforgeeks.org/dsa/find-closest-number-array/

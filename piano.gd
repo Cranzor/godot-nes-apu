@@ -32,6 +32,8 @@ enum {PULSE_1, PULSE_2, TRIANGLE}
 const channel_colors: Array[Color] = [Color("ff7085"), Color("ffbf66"), Color("57b3ff")]
 
 @export var falling_notes: Control
+@export var stars_cover: ColorRect
+@export var world_environment: WorldEnvironment
 
 var tween: Tween
 
@@ -56,12 +58,18 @@ func _input(event: InputEvent) -> void:
 		var all_falling_notes = falling_notes.get_children()
 		for note in all_falling_notes:
 			note.show()
+			
+		var tween: Tween = get_tree().create_tween()
+		tween.tween_property(stars_cover, "modulate", Color(1, 1, 1, 0), 0.1)
+	
+		tween = get_tree().create_tween()
+		tween.tween_property(world_environment.environment, "glow_bloom", 0.175, 0.3)
 
 
 func generate_piano_keys() -> void:
 	var counter: int = 0
 	var overall_count: int = 0
-	var key_pos_x: int = 0
+	var key_pos_x: int = 30
 	
 	for i in num_white_keys: # assign each white key to a numbered key value
 		var new_white_key: PianoKey = white_key.duplicate()
@@ -77,6 +85,7 @@ func generate_piano_keys() -> void:
 			var new_black_key: PianoKey = black_key.duplicate()
 			new_black_key.is_white_key = false
 			new_black_key.position.x = new_white_key.position.x - BLACK_KEY_SIZE.x / 2
+			new_black_key.position.y -= 1
 			new_black_key.z_index = 1
 			add_child(new_black_key)
 			all_keys[counter + overall_count] = new_black_key
@@ -167,7 +176,8 @@ func create_channel_falling_notes(channel: int, color: Color) -> void:
 	var screen_height: int = get_viewport_rect().size.y
 	
 	for key_index in key_presses_each_frame[channel].size():
-		if first_triangle_note_frame > 0 and key_index == first_triangle_note_frame: hide_falling_notes = true
+		if first_triangle_note_frame > 0 and key_index >= first_triangle_note_frame: hide_falling_notes = true
+		else: hide_falling_notes = false
 		
 		var key_num: int = key_presses_each_frame[channel][key_index]
 		if key_num == last_key_num: consecutive += 1

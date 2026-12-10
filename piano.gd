@@ -37,6 +37,9 @@ var tween: Tween
 
 var change_key_colors_instantly: bool = true
 
+var hide_falling_notes: bool = false
+var first_triangle_note_frame: int = 0
+
 
 func _ready() -> void:
 	Engine.time_scale = 1.00164666 # match nes frame rate of 60.0988. _physics_process() will tick 60.0988 times per second
@@ -46,6 +49,13 @@ func _ready() -> void:
 		pitch_to_key[pitches[i]] = i + 1
 	
 	generate_piano_keys()
+
+
+func _input(event: InputEvent) -> void:
+	if Input.is_action_just_pressed("ui_accept"):
+		var all_falling_notes = falling_notes.get_children()
+		for note in all_falling_notes:
+			note.show()
 
 
 func generate_piano_keys() -> void:
@@ -157,6 +167,8 @@ func create_channel_falling_notes(channel: int, color: Color) -> void:
 	var screen_height: int = get_viewport_rect().size.y
 	
 	for key_index in key_presses_each_frame[channel].size():
+		if first_triangle_note_frame > 0 and key_index == first_triangle_note_frame: hide_falling_notes = true
+		
 		var key_num: int = key_presses_each_frame[channel][key_index]
 		if key_num == last_key_num: consecutive += 1
 		else:
@@ -172,15 +184,25 @@ func create_channel_falling_notes(channel: int, color: Color) -> void:
 				note_style_box.corner_radius_bottom_left = 2
 				note_style_box.corner_radius_bottom_right = 2
 				note.set("theme_override_styles/panel", note_style_box)
+				if hide_falling_notes or channel == TRIANGLE: note.visible = false
 				falling_notes.add_child(note)
 			consecutive = 1
 		last_key_num = key_num
 
 
 func generate_falling_notes() -> void:
+	create_channel_falling_notes(TRIANGLE, channel_colors[TRIANGLE])
+	
+	for i in key_presses_each_frame[TRIANGLE].size():
+		var value = key_presses_each_frame[TRIANGLE][i]
+		if value != 0:
+			first_triangle_note_frame = i
+			break
+	
+	print(first_triangle_note_frame)
+	
 	create_channel_falling_notes(PULSE_1, channel_colors[PULSE_1])
 	create_channel_falling_notes(PULSE_2, channel_colors[PULSE_2])
-	create_channel_falling_notes(TRIANGLE, channel_colors[TRIANGLE])
 
 
 func find_closest(val: float): # adapted from https://www.geeksforgeeks.org/dsa/find-closest-number-array/

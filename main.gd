@@ -10,6 +10,10 @@ func _ready():
 	get_window().files_dropped.connect(on_files_dropped)
 
 
+func _input(event: InputEvent) -> void:
+	if Input.is_action_just_pressed("restart"): _on_replay_pressed()
+
+
 func on_files_dropped(files: PackedStringArray):
 	print("File dropped")
 	FileParser.set_file_path(files)
@@ -30,7 +34,7 @@ func on_files_dropped(files: PackedStringArray):
 	apu.play()
 	print("Finished")
 	piano.start = true
-	$Replay.show()
+	#$Replay.show()
 
 
 func _on_replay_pressed():

@@ -42,6 +42,8 @@ var change_key_colors_instantly: bool = true
 var hide_falling_notes: bool = false
 var first_triangle_note_frame: int = 0
 
+var hidden_notes: Array[Panel]
+
 
 func _ready() -> void:
 	Engine.time_scale = 1.00164666 # match nes frame rate of 60.0988. _physics_process() will tick 60.0988 times per second
@@ -54,7 +56,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if Input.is_action_just_pressed("ui_accept"):
+	if Input.is_action_just_pressed("reveal_hidden_notes"):
 		var all_falling_notes = falling_notes.get_children()
 		for note in all_falling_notes:
 			note.show()
@@ -64,6 +66,7 @@ func _input(event: InputEvent) -> void:
 	
 		tween = get_tree().create_tween()
 		tween.tween_property(world_environment.environment, "glow_bloom", 0.175, 0.3)
+
 
 
 func generate_piano_keys() -> void:
@@ -169,6 +172,10 @@ func reset_display() -> void:
 	falling_notes.position.y -= current_frame
 	current_frame = 0
 
+	stars_cover.modulate = Color.WHITE
+	world_environment.environment.glow_bloom = 0
+	for note in hidden_notes:note.visible = false
+
 
 func create_channel_falling_notes(channel: int, color: Color) -> void:
 	var last_key_num: int
@@ -176,7 +183,7 @@ func create_channel_falling_notes(channel: int, color: Color) -> void:
 	var screen_height: int = get_viewport_rect().size.y
 	
 	for key_index in key_presses_each_frame[channel].size():
-		if first_triangle_note_frame > 0 and key_index >= first_triangle_note_frame: hide_falling_notes = true
+		if first_triangle_note_frame > 0 and key_index > first_triangle_note_frame: hide_falling_notes = true
 		else: hide_falling_notes = false
 		
 		var key_num: int = key_presses_each_frame[channel][key_index]
@@ -194,7 +201,9 @@ func create_channel_falling_notes(channel: int, color: Color) -> void:
 				note_style_box.corner_radius_bottom_left = 2
 				note_style_box.corner_radius_bottom_right = 2
 				note.set("theme_override_styles/panel", note_style_box)
-				if hide_falling_notes or channel == TRIANGLE: note.visible = false
+				if hide_falling_notes or channel == TRIANGLE:
+					note.visible = false
+					hidden_notes.append(note)
 				falling_notes.add_child(note)
 			consecutive = 1
 		last_key_num = key_num

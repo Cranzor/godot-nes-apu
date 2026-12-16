@@ -51,7 +51,7 @@ func _ready() -> void:
 func generate_piano_keys() -> void:
 	var counter: int = 0
 	var overall_count: int = 0
-	var key_pos_x: int = 0
+	var key_pos_x: int = 30
 	
 	for i in num_white_keys: # assign each white key to a numbered key value
 		var new_white_key: PianoKey = white_key.duplicate()
@@ -67,6 +67,7 @@ func generate_piano_keys() -> void:
 			var new_black_key: PianoKey = black_key.duplicate()
 			new_black_key.is_white_key = false
 			new_black_key.position.x = new_white_key.position.x - BLACK_KEY_SIZE.x / 2
+			new_black_key.position.y -= 1
 			new_black_key.z_index = 1
 			add_child(new_black_key)
 			all_keys[counter + overall_count] = new_black_key

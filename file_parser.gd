@@ -57,6 +57,13 @@ static func get_write_data() -> Array:
 	return all_data
 
 
+static func has_dmc_sample_data() -> bool:
+	var file_content: String = FileAccess.open(file_path, FileAccess.READ).get_as_text()
+	var comma_count: int = file_content.count(",")
+	if comma_count == 2: return true
+	else: return false
+
+
 static func get_dmc_sample_data() -> Dictionary:
 	var file_content: String = FileAccess.open(file_path, FileAccess.READ).get_as_text()
 	var sample_data: String = file_content.split(",")[2].strip_edges(true, true)

@@ -15,8 +15,9 @@ func on_files_dropped(files: PackedStringArray):
 	FileParser.set_file_path(files)
 	apu.set_initial_state(FileParser.get_initial_state())
 	var write_data: Array = FileParser.get_write_data()
-	var dmc_sample_data: Dictionary = FileParser.get_dmc_sample_data()
-	apu.dmc.sample_data = dmc_sample_data
+	if FileParser.has_dmc_sample_data():
+		var dmc_sample_data: Dictionary = FileParser.get_dmc_sample_data()
+		apu.dmc.sample_data = dmc_sample_data
 	var frame_number: int = write_data.size()
 	var audio_length: float = snapped(float(frame_number) / 60.0, 0.1)
 	var info: String = "Processing %s frames / %s seconds of audio data." % [str(frame_number), str(audio_length)]
